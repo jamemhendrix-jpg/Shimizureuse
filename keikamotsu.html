@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>軽貨物リアル3年</title>
+<meta name="claude:search" content="軽貨物ドライバーとして独立した3年間を週単位で体験する経営シミュレーションゲーム。案件選び、稼働日数、整備や営業、ドライバー採用を決め、日当・個建て単価・燃料費・保険・国保・住民税・事故・体力の消耗までを実在の相場をもとに計算する。黒ナンバーの軽バンが走る道路の絵と、収支の画面、週ごとの明細で進む。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1012);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#a3a3a3);--line:light-dark(#d9d9d9,#2c2e33);--card:light-dark(#f4f4f2,#1a1c20);--yel:#f2c230;--blk:#111214;--red:#d63a2f;--grn:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS 1",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--blk);color:#fff;padding:12px 16px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;font-weight:900}
+h1 b{background:var(--yel);color:var(--blk);padding:0 .2em;border-radius:4px}
+.date{font-size:15px;color:#ddd}
+.date b{color:var(--yel);font-size:20px}
+main{max-width:1240px;margin:auto;padding:0 16px 40px}
+.scene{position:relative;margin:0 -16px;background:var(--blk)}
+.scene svg{display:block;width:100%;height:clamp(200px,min(42vh,62vw),440px)}
+.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud span{background:rgba(17,18,20,.82);color:#fff;border-radius:6px;padding:3px 10px;font-size:14px}
+.hud b{color:var(--yel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:16px 0}
+.st{background:var(--card);border-radius:8px;padding:8px 12px}
+.st small{display:block;color:var(--mut);font-size:13px}
+.st b{font-size:22px;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--grn)}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:20px 0 8px;font-weight:900}
+h3{font-size:17px;margin:14px 0 6px}
+.jobs{display:grid;gap:8px}
+.job{display:block;text-align:left;width:100%;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 12px;min-height:44px}
+.job[aria-pressed=true]{border-color:var(--blk);background:var(--yel);color:var(--blk)}
+:root[data-theme=dark] .job[aria-pressed=true],.job[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--blk)}
+.job[disabled]{opacity:.45;cursor:not-allowed}
+.job b{font-size:16px}
+.job small{display:block;font-size:13px;opacity:.85}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days button,.chip{min-width:44px;min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px}
+.days button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--blk);color:var(--yel);border-color:var(--blk)}
+:root[data-theme=dark] .days button[aria-pressed=true],:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--yel);color:var(--blk);border-color:var(--yel)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip[disabled]{opacity:.4;cursor:not-allowed}
+.go{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:48px;border:0;border-radius:8px;padding:8px 18px;font-weight:900;font-size:17px;background:var(--yel);color:var(--blk)}
+.btn.s{background:var(--blk);color:#fff}
+:root[data-theme=dark] .btn.s{background:#333;color:#fff}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:15px}
+.note{font-size:13px;color:var(--mut)}
+label.tg{display:flex;gap:8px;align-items:center;min-height:44px}
+label.tg input{width:22px;height:22px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.ev{white-space:normal;text-align:left;font-size:13px}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.log{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+.log p{margin:4px 0;border-bottom:1px dashed var(--line);padding-bottom:4px}
+.log .w{color:var(--mut);font-size:12px}
+.pay li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}
+.pay{list-style:none;padding:0;margin:0}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(760px,96vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{background:var(--blk);color:#fff;padding:12px 16px;font-weight:900;font-size:20px}
+.db{padding:14px 16px;max-height:70vh;overflow:auto}
+.df{padding:10px 16px 16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.fld{display:grid;gap:4px;margin:10px 0}
+.fld input,.fld select{min-height:44px;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.big{font-size:32px;font-weight:900;line-height:1.1}
+.src{font-size:14px}
+.src li{margin:4px 0}
+.src a{color:inherit}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.warn{background:var(--red);color:#fff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}
+.ceo{border-left:6px solid var(--yel);padding:4px 12px;margin:10px 0;background:var(--card);border-radius:0 8px 8px 0}
+@keyframes road{to{stroke-dashoffset:-80}}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.run .lane{animation:road .35s linear infinite}
+.run #van{animation:bob .25s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.run .lane,.run #van{animation:none}}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>軽貨物リアル<b>3年</b></h1><div class="date" id="date">—</div></div></header>
+<main>
+<div class="scene" id="scene">
+<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="黒ナンバーの軽バンが住宅街の道路を走る様子">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="sk1" offset="0" stop-color="#7cc4ea"/><stop id="sk2" offset="1" stop-color="#d7eef8"/></linearGradient></defs>
+<rect width="800" height="300" fill="url(#sky)"/>
+<circle id="sun" cx="680" cy="60" r="28" fill="#ffd34d"/>
+<g fill="#3a3f47" opacity=".9">
+<rect x="20" y="110" width="70" height="110"/><rect x="100" y="80" width="90" height="140"/><rect x="200" y="125" width="60" height="95"/>
+<rect x="270" y="95" width="80" height="125"/><rect x="520" y="105" width="70" height="115"/><rect x="600" y="70" width="100" height="150"/><rect x="710" y="120" width="80" height="100"/>
+</g>
+<g fill="#ffe08a" opacity=".55"><rect x="112" y="95" width="12" height="12"/><rect x="140" y="95" width="12" height="12"/><rect x="112" y="125" width="12" height="12"/><rect x="168" y="155" width="12" height="12"/><rect x="615" y="88" width="12" height="12"/><rect x="645" y="118" width="12" height="12"/><rect x="675" y="88" width="12" height="12"/><rect x="285" y="110" width="12" height="12"/></g>
+<g><rect x="360" y="140" width="130" height="80" fill="#e9e4d8"/><polygon points="350,142 425,100 500,142" fill="#8a3b2c"/><rect x="410" y="175" width="26" height="45" fill="#6b4a2f"/><rect x="372" y="160" width="26" height="20" fill="#bcd9e6"/></g>
+<rect y="220" width="800" height="80" fill="#2b2d31"/>
+<rect y="218" width="800" height="5" fill="#9a9a9a"/>
+<line class="lane" x1="0" y1="262" x2="800" y2="262" stroke="#f2f2f2" stroke-width="4" stroke-dasharray="40 40"/>
+<g id="snow" opacity="0" fill="#fff"><circle cx="50" cy="40" r="3"/><circle cx="150" cy="90" r="2"/><circle cx="240" cy="30" r="3"/><circle cx="330" cy="70" r="2"/><circle cx="420" cy="20" r="3"/><circle cx="520" cy="60" r="2"/><circle cx="610" cy="35" r="3"/><circle cx="700" cy="95" r="2"/><circle cx="760" cy="50" r="3"/><rect y="216" width="800" height="6"/></g>
+<g id="van" transform="translate(200 0)">
+<rect x="20" y="168" width="150" height="68" rx="8" fill="#f7f7f7" stroke="#222" stroke-width="2"/>
+<path d="M170 176 h30 q16 0 22 18 l6 22 v20 h-58 z" fill="#f7f7f7" stroke="#222" stroke-width="2"/>
+<path d="M176 182 h22 q10 0 14 12 l4 12 h-40 z" fill="#9fc6da" stroke="#222" stroke-width="1.5"/>
+<rect x="30" y="180" width="80" height="22" rx="3" fill="#e2e2e2"/>
+<text x="36" y="196" font-size="13" font-weight="900" fill="#111">軽貨物便</text>
+<rect x="196" y="222" width="40" height="15" rx="2" fill="#111" stroke="#f2c230" stroke-width="1.5"/>
+<text id="plate" x="216" y="233" font-size="10" font-weight="900" fill="#f2c230" text-anchor="middle">480 よ</text>
+<rect x="226" y="210" width="8" height="6" fill="#ffe08a"/>
+<circle cx="60" cy="238" r="16" fill="#111"/><circle cx="60" cy="238" r="7" fill="#aaa"/>
+<circle cx="190" cy="238" r="16" fill="#111"/><circle cx="190" cy="238" r="7" fill="#aaa"/>
+</g>
+<g id="boxes" transform="translate(50 0)"><rect x="500" y="196" width="30" height="24" fill="#c8955a" stroke="#7a5530"/><rect x="532" y="200" width="26" height="20" fill="#d4a46a" stroke="#7a5530"/><rect x="512" y="176" width="24" height="20" fill="#c8955a" stroke="#7a5530"/></g>
+<g id="drv" transform="translate(530 0)"><circle cx="0" cy="168" r="9" fill="#f0c9a0"/><rect x="-6" y="160" width="12" height="5" fill="#1e3a5f"/><rect x="-9" y="178" width="18" height="26" rx="4" fill="#1e3a5f"/><rect x="-8" y="204" width="7" height="16" fill="#333"/><rect x="1" y="204" width="7" height="16" fill="#333"/></g>
+<text id="mood" x="530" y="150" font-size="13" font-weight="700" fill="#111" text-anchor="middle"></text>
+</svg>
+<div class="hud" id="hud"></div>
+</div>
+
+<div class="grid" id="stats"></div>
+<div id="alerts"></div>
+
+<div class="cols">
+<section>
+<h2>今週の計画</h2>
+<h3>案件</h3>
+<div class="jobs" id="jobs"></div>
+<h3>稼働日数（月〜日の前から順に稼働）</h3>
+<div class="days" id="days"></div>
+<p class="note" id="daysNote"></p>
+<h3>今週の追加行動（1つ）</h3>
+<div class="chips" id="acts"></div>
+<p class="note" id="actNote"></p>
+<label class="tg"><input type="checkbox" id="cover"> 傭車ドライバーが飛んだら自分が穴埋めする</label>
+<label class="tg"><input type="checkbox" id="rousai"> 労災保険に特別加入する（月¥3,650・給付基礎日額1万円）</label>
+<div class="go">
+<button class="btn" id="run">この週を走る</button>
+<button class="btn s" id="run4">同じ計画で4週</button>
+<button class="btn g" id="reset">最初からやり直す</button>
+</div>
+</section>
+<section>
+<h2>これから来る支払い</h2>
+<ul class="pay" id="pay"></ul>
+<p class="note">国保・住民税は前年の所得で決まる。独立1年目は前職の給与ベースで請求が来る。</p>
+<h2>記録</h2>
+<div class="log" id="log"></div>
+</section>
+</div>
+
+<footer>
+<h2>数字の根拠</h2>
+<ul class="src">
+<li>個建て単価 1個130〜200円（大手EC系委託は140〜170円帯が多い）、車建て日当 13,000〜18,000円前後：<a href="https://keimatch-hp.com/blog/keikamotsu-tanka-shikumi/">軽マッチ</a>、<a href="https://keikamotsu-navi.com/kuruma-date-ko-date/">軽貨物ナビ</a>、<a href="https://hakonext.com/light-cargo-unit-price-and-income/">ハコネクスト</a></li>
+<li>「休みなしで日給15,000円、車代・任意保険・ガソリン代は自費」、Amazon→大手→中小→個人の多重下請け：<a href="https://biz-journal.jp/2023/07/post_357243.html">ビジネスジャーナル(2023)</a>、<a href="https://biz-journal.jp/2022/10/post_321636.html">同(2022)</a></li>
+<li>黒ナンバー任意保険 月7,000〜25,000円程度、自家用契約のままだと不払いリスク：<a href="https://jidounten-lab.com/blacknumber-hoken">自動運転ラボ</a>、<a href="https://atsoho.com/blog/black-plate-auto-insurance">atsoho</a></li>
+<li>中古軽バン30〜80万円、リース月2〜4万円：<a href="https://atsoho.com/blog/amazon-shipping-side-job-project">atsoho</a></li>
+<li>事業用軽自動車の死亡・重傷事故は保有1万台あたり平成28年→令和4年で約5割増。2025年4月から安全管理者の選任・講習、業務記録、事故報告が義務化：<a href="https://www.mlit.go.jp/jidosha/jidosha_tk2_000172.html">国土交通省</a>、<a href="https://www8.cao.go.jp/koutu//taisaku/r07kou_haku/zenbun/genkyo/topics/topic_9.html">令和7年交通安全白書</a></li>
+<li>再配達率 2025年10月 8.3%（都市部9.5%）、置き配など非対面は約3割：<a href="https://www.mlit.go.jp/seisakutokatsu/freight/re_delivery_research.html">国土交通省 再配達率調査</a></li>
+<li>レギュラーガソリン全国平均 2026年10月 約170円/L（暫定税率は2025年末に廃止）：<a href="https://carview.yahoo.co.jp/news/detail/9742ea548aaa07e92ac96c38ac2e8b1cbea0309a/">carview!</a>、<a href="https://www.enecho.meti.go.jp/about/special/johoteikyo/fuel_price_shien_2026.html">資源エネルギー庁</a></li>
+<li>インボイス未登録だと発注側が仕入税額控除できず値下げ要請の可能性、フリーランス新法(2024年11月施行)：<a href="https://biz.moneyforward.com/invoice/basic/49214">マネーフォワード</a>、<a href="https://biz.moneyforward.com/contract/basic/14197/">同</a></li>
+<li>郵便系委託の「違約金」が個人ドライバーに転嫁される事例：<a href="https://www.ben54.jp/news/1871">弁護士JP</a></li>
+<li>多重下請けの中間マージンで実運送の取り分が減る構造、2025年のトラック新法：<a href="https://bestcarweb.jp/fullload/1272619">ベストカーWeb</a>、<a href="https://toyokeizai.net/articles/-/949907">東洋経済</a></li>
+</ul>
+<p class="note">ゲーム側の仮定（推定値）：渋滞・ストップ＆ゴーの実燃費11km/L、委託手数料10%、傭車の中間マージン1台1日¥3,000、事故率、病気・腰痛の確率、国保の料率11%＋均等割5万円（自治体で違う）、国民年金は2026年度額の月¥17,920、運送業は簡易課税の第5種（みなし仕入率50%）。所得税は累進税率×1.021、住民税10%、個人事業税5%（控除290万円）、青色申告特別控除65万円。法人化後の税は個人と同じ計算に簡略化している。</p>
+</footer>
+</main>
+
+<dialog id="dlg"><div class="dh" id="dh"></div><div class="db" id="db"></div><div class="df" id="df"></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const yen=n=>(n<0?'-':'')+'¥'+Math.round(Math.abs(n)).toLocaleString('ja-JP');
+const man=n=>(n<0?'-':'')+(Math.abs(n)/10000).toFixed(Math.abs(n)>=1e6?0:1)+'万';
+const R=Math.random, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const START=new Date(2027,3,5); // 2027年4月5日(月)
+const WEEKS=156;
+const VOL={1:.92,2:.86,3:1,4:.97,5:.98,6:1,7:1.08,8:1.02,9:.97,10:1,11:1.12,12:1.35};
+const INS={1:38000,2:34000,3:30000,4:27000,5:24000,6:21000,7:19000,8:17000,9:15500,10:14000,11:13000,12:12200,13:11500,14:11000,15:10500,16:10000,17:9600,18:9200,19:8800,20:8500};
+const JOBS={
+ dp:{n:'EC系 車建て（デリバリー会社経由）',d:'日当¥18,000固定・150〜200個・拘束10〜11時間。個数が増えても日当は同じ'},
+ ko:{n:'宅配 個建て（大手の下請け）',d:'1個¥150・手数料10%・不在の持ち戻りは0円。慣れるほど稼げる'},
+ sp:{n:'スポット便（マッチングアプリ）',d:'1件¥12,000〜38,000・案件が無い日もある・走行距離が長い'},
+ rt:{n:'企業ルート配送',d:'日当¥15,000・8.5時間・体が楽。営業で獲得、要インボイス'},
+ dc:{n:'荷主と直接契約',d:'日当¥23,000・中抜きなし。営業で獲得、要インボイス'}
+};
+const ACTS={
+ none:{n:'なし',d:'走るだけ'},
+ rest:{n:'整体・通院',d:'¥8,000。慢性疲労を下げる'},
+ maint:{n:'車両整備',d:'¥15,000。故障リスクを下げる（自己所有・リースのみ）'},
+ sales:{n:'営業活動',d:'¥10,000＋体力-6。荷主直契約・ルート・傭車枠を取りに行く'},
+ kanri:{n:'安全管理者講習',d:'約¥10,000＋丸1日。傭車（人を使う）には必須'},
+ hire:{n:'ドライバー求人',d:'求人広告¥80,000。採用率50%。要：枠・講習・インボイス'},
+ corp:{n:'法人化',d:'設立費¥250,000、税理士月¥30,000、均等割年¥70,000。元請けとの単価が上がる'}
+};
+const NAMES=['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','松本','井上','木村','林','斎藤','清水'];
+let S=null, plan={job:'dp',days:5,act:'none'};
+const KEY='keikamotsu-real-v1';
+
+const dOf=w=>new Date(START.getFullYear(),START.getMonth(),START.getDate()+w*7);
+const fmt=d=>`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const mk=(y,m)=>`${y}-${m}`;
+
+function kyuyo(s){if(s<=1900000)return Math.max(0,s-650000);if(s<=3600000)return s*.7-80000;if(s<=6600000)return s*.8-440000;if(s<=8500000)return s*.9-1100000;return s-1950000}
+function itax(t){const b=[[1950000,.05,0],[3300000,.1,97500],[6950000,.2,427500],[9000000,.23,636000],[18000000,.33,1536000],[40000000,.4,2796000],[1/0,.45,4796000]];for(const[l,r,c]of b)if(t<=l)return Math.max(0,(t*r-c)*1.021)}
+function sched(y,m,a,l,prior){while(m>12){m-=12;y++}S.sch.push({k:mk(y,m),y,m,a:Math.round(a),l,prior:!!prior})}
+
+function newGame(o){
+ S={w:0,cash:o.cash,cash0:o.cash,debt:0,hp:100,chronic:0,skill:0,rating:50,grade:6,accYears:0,accThisYear:false,
+  veh:o.veh,odo:o.veh==='own'?62000:0,sinceOil:0,sinceTire:0,maintBonus:0,inv:o.inv,rousai:false,kanri:false,corp:false,
+  drivers:[],slots:0,rtOK:false,dcOK:false,fuel:170,koCut:0,dpCut:0,dpExtra:0,oki:0,spot:.55,down:0,ban:{},
+  salary:o.salary,sch:[],Y:{},tot:{sales:0,exp:0,tax:0,soc:0,hours:0,days:0,acc:0,sick:0,fines:0,priorPaid:0},log:[],done:false,shaken:o.veh==='own'?mk(2028,6):''};
+ if(o.veh==='own')S.cash-=700000;
+ // 前職の給与ベースで来る住民税・国保
+ const gs=kyuyo(o.salary), soc=o.salary*.15;
+ const jt=Math.max(0,gs-soc-430000)*.1+5000;
+ [6,8,10,13].forEach(m=>sched(2027,m,jt/4,'住民税（前職の給与分）',true));
+ const kk=Math.min(920000,Math.max(0,gs-430000)*.11+50000);
+ for(let i=0;i<10;i++)sched(2027,6+i,kk/10,'国民健康保険（前年給与ベース）',true);
+ monthly(new Date(2027,3,1),true);
+ log(`独立開業。黒ナンバーを届出（運輸支局・手数料なし）。車両：${o.veh==='rent'?'委託会社レンタル':o.veh==='lease'?'新車リース':'中古を¥70万で現金購入'}。インボイス：${o.inv?'登録':'未登録'}。`);
+ if(o.veh==='own')S.depr=700000;
+ save();
+}
+function Yr(y){return S.Y[y]||(S.Y[y]={sales:0,exp:0,soc:0,hours:0})}
+function curY(){return S._d?S._d.getFullYear():dOf(S.w).getFullYear()}
+function addSales(a){Yr(curY()).sales+=a;S.tot.sales+=a;S.cash+=a}
+function addExp(a,l){if(!a)return;Yr(curY()).exp+=a;S.tot.exp+=a;S.cash-=a}
+function pay(a,kind,prior){S.cash-=a;if(kind==='soc'){Yr(curY()).soc+=a;S.tot.soc+=a}else if(kind==='tax')S.tot.tax+=a;else if(kind==='fine')S.tot.fines+=a;if(prior)S.tot.priorPaid+=a}
+function log(t){S.log.unshift({w:S.w,t});if(S.log.length>300)S.log.length=300}
+
+function insPrem(){if(S.veh==='rent')return 0;return Math.round(INS[clamp(S.grade,1,20)]*(S.accYears>0?1.3:1))}
+
+function monthly(d,init){
+ const y=d.getFullYear(),m=d.getMonth()+1;
+ const veh=S.veh==='rent'?40000:S.veh==='lease'?32000:0;
+ addExp(veh+insPrem()+8000+7000+1500,'固定費');
+ pay(17920,'soc');
+ if(S.rousai){pay(3650,'soc')}
+ if(S.corp){addExp(30000);if(m===5)pay(70000,'tax')}
+ for(const v of S.drivers)if(v.car){addExp(32000);addSales(40000)}
+ if(S.veh==='own'&&S.shaken===mk(y,m)){addExp(95000);log(`車検 ¥95,000（法定費用＋整備）`);S.shaken=mk(y+2,m)}
+ if(m===4&&S.veh!=='rent'&&!init){
+  if(S.accThisYear){S.grade=clamp(S.grade-3,1,20);S.accYears=3;log(`保険更新：事故で3等級ダウン→${S.grade}等級。事故有係数で3年間割増。`)}
+  else{S.grade=clamp(S.grade+1,1,20);if(S.accYears>0)S.accYears--;log(`保険更新：無事故で${S.grade}等級へ。月額${yen(insPrem())}`)}
+  S.accThisYear=false}
+ const due=S.sch.filter(s=>s.k===mk(y,m));
+ for(const s of due){pay(s.a,s.l.includes('国民健康')?'soc':'tax',s.prior)}
+ S.sch=S.sch.filter(s=>s.k!==mk(y,m));
+ if(due.length)log(`${m}月の引き落とし：${due.map(s=>s.l+' '+yen(s.a)).join('、')}`);
+}
+
+function yearEnd(Y,partial){
+ const y=Yr(Y);
+ if(S.veh==='own'&&S.depr>0&&!y.dep){const dv=Math.min(350000,S.depr);S.depr-=dv;y.exp+=dv;y.dep=dv}
+ const salesEx=S.inv?y.sales/1.1:y.sales;
+ const biz=salesEx-y.exp;
+ const inc=Math.max(0,biz-650000);
+ const kiso=inc<=1320000?950000:580000;
+ const taxable=Math.floor(Math.max(0,inc-y.soc-kiso)/1000)*1000;
+ const it=itax(taxable);
+ const jt=inc>0?Math.max(0,inc-y.soc-430000)*.1+5000:5000;
+ const jg=Math.max(0,biz-2900000)*.05;
+ const kk=Math.min(920000,Math.max(0,inc-430000)*.11+50000);
+ const sh=S.inv?y.sales/11*.5:0;
+ const n=Y+1;
+ if(it>0)sched(n,3,it,`所得税（${Y}年分）`);
+ if(sh>0)sched(n,3,sh,`消費税（${Y}年分・簡易課税）`);
+ [6,8,10,13].forEach(m=>sched(n,m,jt/4,`住民税（${Y}年分）`));
+ if(jg>0){sched(n,8,jg/2,`個人事業税（${Y}年分）`);sched(n,11,jg/2,`個人事業税（${Y}年分）`)}
+ for(let i=0;i<10;i++)sched(n,6+i,kk/10,`国民健康保険（${Y}年所得ベース）`);
+ y.res={salesEx,biz,inc,it,jt,jg,kk,sh};
+ if(!partial)log(`【${Y}年 確定申告】売上${yen(y.sales)}／経費${yen(y.exp)}／所得${yen(inc)}（青色65万控除後）→ 所得税${yen(it)}・住民税${yen(jt)}・事業税${yen(jg)}・消費税${yen(sh)}・翌年度国保${yen(kk)}`);
+}
+
+function dayWork(job,d,res){
+ const mo=d.getMonth()+1,vol=VOL[mo],heat=(mo===7||mo===8)?1.3:1,snow=(mo<=2||mo===12)&&R()<.07;
+ let pay=0,h=0,km=0,pk=0,ev=[];
+ const sk=S.skill;
+ if(job==='dp'){pk=Math.round(150*vol+S.dpExtra);pay=18000-S.dpCut;h=2.5+pk/(18+sk*.1);km=85}
+ else if(job==='ko'){pk=Math.min(200,Math.round((80+sk*.6)*vol));const ab=Math.max(.03,(mo===12?.11:.095)-S.oki);const got=Math.round(pk*(1-ab));pay=got*(150-S.koCut)*.9;h=2+pk/(11+sk*.1);km=70;ev.push(`${pk}個中${pk-got}個持ち戻り`)}
+ else if(job==='sp'){if(R()>S.spot*(mo===12?1.2:mo===2?.7:1)){res.idle++;return{pay:0,h:0,hp:0,ev:['案件なし（待機のみ）'],km:0}}pay=Math.round((12000+26000*R()**1.6)/500)*500;h=6.5+R()*5;km=Math.round(140+R()*260)}
+ else if(job==='rt'){pay=15000;h=8.5;km=120}
+ else if(job==='dc'){pay=23000;h=9;km=100}
+ if(!S.inv&&(job==='dp'||job==='ko'))pay*=.95;
+ if(snow){h*=1.15;ev.push('雪で遅延')}
+ if(job==='dp'&&h>10.5)ev.push(`${pk}個・${h.toFixed(1)}h`);
+ const fuel=km/(snow?9:11)*S.fuel;
+ const hpc=(1+h*.85)*heat*(snow?1.2:1)*(1+S.chronic/250)*(job==='rt'?.7:1);
+ return{pay,h,km,fuel,hpc,pk,ev,snow};
+}
+
+function accident(d,res){
+ const r=R();
+ if(r<.85){
+  const cost=S.veh==='rent'?100000:Math.round((30000+R()*120000)/1000)*1000;
+  const down=3+Math.floor(R()*5);
+  addExp(cost);S.rating-=8;S.accThisYear=true;S.tot.acc++;S.down=Math.max(S.down,down);
+  res.ev.push(`物損事故（バック時に接触）。${S.veh==='rent'?'免責':'修理・免責'}${yen(cost)}、修理で${down}日稼働不可`);
+ }else if(r<.97){
+  const down=10+Math.floor(R()*21);S.down=Math.max(S.down,down);S.tot.acc++;S.rating-=5;S.accThisYear=true;S.chronic+=6;
+  let s=`自損＋自分が負傷（荷降ろし中の転倒）。${down}日休業、その間の収入ゼロ`;
+  if(S.rousai){const comp=Math.max(0,down-3)*8000;S.cash+=comp;s+=`。労災特別加入の休業補償${yen(comp)}`}
+  else s+='。労災に入っていないので補償なし';
+  res.ev.push(s);
+ }else{
+  S.down=Math.max(S.down,30);S.tot.acc++;S.rating-=25;S.accThisYear=true;
+  res.ev.push('人身事故（出会い頭に自転車と接触）。賠償は保険で対応、免許停止30日、元請けから契約見直し');
+  S.ban[plan.job]=S.w+6;
+ }
+ log(`⚠ ${fmt(d)} ${res.ev[res.ev.length-1]}`);
+}
+
+function runWeek(){
+ if(S.done)return null;
+ const job=plan.job,days=plan.days,act=plan.act;
+ const res={rows:[],sales:0,exp:0,cash0:S.cash,hp0:S.hp,ev:[],idle:0,hours:0};
+ S.rousai=$('rousai').checked;
+ // 追加行動
+ let actDay=false;
+ if(act==='rest'){addExp(8000);S.chronic=Math.max(0,S.chronic-6);res.ev.push('整体・通院で慢性疲労が少し抜けた')}
+ if(act==='maint'){if(S.veh!=='rent'){addExp(15000);S.maintBonus=26;res.ev.push('車両整備：半年ほど故障リスク低下')}}
+ if(act==='sales'){addExp(10000);S.hp-=6;actDay=true;res.hours=(res.hours||0)+8;
+  const p=.25+S.rating/400+(S.corp?.12:0);
+  if(R()<p){const opts=[];if(!S.rtOK)opts.push('rt');if(!S.dcOK&&S.rating>=55)opts.push('dc');if(S.kanri&&S.inv)opts.push('slot');
+   const o=opts.length?opts[Math.floor(R()*opts.length)]:'slot';
+   if(o==='rt'){S.rtOK=true;res.ev.push('営業成功：企業ルート配送の枠を獲得')}
+   else if(o==='dc'){S.dcOK=true;res.ev.push('営業成功：地場の荷主と直接契約（中抜きなし）')}
+   else{S.slots+=2;res.ev.push('営業成功：元請けから傭車枠+2台')}
+  }else res.ev.push('営業：今回は空振り（名刺と時間だけ消えた）')}
+ if(act==='kanri'&&!S.kanri){addExp(10000);S.kanri=true;actDay=true;res.ev.push('貨物軽自動車安全管理者の講習を受講・選任届出。これで人を使える');if(!S.slots)S.slots=2}
+ if(act==='hire'){addExp(80000);
+  if(S.drivers.length<S.slots&&R()<.5){S.drivers.push({nm:NAMES[Math.floor(R()*NAMES.length)],car:R()<.6,wk:0});res.ev.push(`採用：${S.drivers[S.drivers.length-1].nm}さん（委託ドライバー）が稼働開始`)}
+  else res.ev.push(S.drivers.length>=S.slots?'枠が無いのに求人を出した（広告費だけ消えた）':'応募はあったが面接に来なかった')}
+ if(act==='corp'&&!S.corp){S.cash-=250000;S.corp=true;res.ev.push('株式会社を設立。元請けとの1台あたり単価が上がる。固定費も増える')}
+
+ let worked=0;
+ for(let i=0;i<7;i++){
+  const d=new Date(dOf(S.w).getFullYear(),dOf(S.w).getMonth(),dOf(S.w).getDate()+i);S._d=d;
+  if(d.getMonth()===0&&d.getDate()===1)yearEnd(d.getFullYear()-1);
+  if(d.getDate()===1)monthly(d);
+  const row={d,job:'',pay:0,h:0,fuel:0,hp:0,ev:[]};
+  const want=i<days&&!(actDay&&i===days-1&&days===7);
+  if(S.down>0){S.down--;row.job='休業';if(want){row.ev.push('稼働予定だったが稼働不可');if(job!=='sp'){S.rating-=.5}}S.hp=Math.min(100-S.chronic*.3,S.hp+12)}
+  else if(want){
+   const banned=S.ban[job]&&S.ban[job]>S.w;
+   if(banned){row.job='契約停止中';row.ev.push('この案件は現在受けられない');S.hp=Math.min(100,S.hp+10)}
+   else if(S.hp<30&&R()<.08){S.tot.sick++;row.job='体調不良';row.ev.push('発熱で欠勤。代走手配のペナルティ');if(job==='dp'||job==='ko'){addExp(10000);S.rating-=4}S.hp+=8}
+   else{
+    const w=dayWork(job,d,res);row.job=JOBS[job].n.split('（')[0];
+    if(w.pay>0){
+     addSales(w.pay);addExp(w.fuel);row.pay=w.pay;row.h=w.h;row.fuel=w.fuel;row.ev.push(...w.ev);
+     S.hp-=w.hpc;S.odo+=w.km;S.sinceOil+=w.km;S.sinceTire+=w.km;S.skill=Math.min(100,S.skill+.45);S.tot.days++;worked++;
+     res.hours+=w.h;S.rating=Math.min(100,S.rating+.35);
+     S.chronic=Math.min(60,S.chronic+(S.hp<30?.5:S.hp<50?.28:.07));
+     // 事故
+     let p=.0016*(S.hp<30?3:S.hp<50?1.6:1)*(1-S.skill/250)*(w.snow?2:1)*(w.h>10.5?1.3:1);
+     if(R()<p){const tmp={ev:[]};accident(d,tmp);row.ev.push(...tmp.ev)}
+     if(R()<.012){const c=Math.round((3000+R()*27000)/1000)*1000;addExp(c);S.rating-=2;row.ev.push(`誤配・破損の弁償${yen(c)}`)}
+     if(R()<(job==='ko'||job==='dp'?.008:.004)){pay(10000,'fine');row.ev.push('駐車違反（放置違反金¥10,000・経費にならない）')}
+     if(R()<S.chronic/5000){const dd=7+Math.floor(R()*8);S.down=Math.max(S.down,dd);row.ev.push(`ぎっくり腰。${dd}日稼働不可`);log(`⚠ ${fmt(d)} ぎっくり腰で${dd}日休業`)}
+     S.hp=Math.min(100-S.chronic*.3,S.hp+5);
+    }else{row.job='スポット待機';row.ev.push(...w.ev);S.hp=Math.min(100-S.chronic*.3,S.hp+10)}
+   }
+  }else{row.job='休み';S.hp=Math.min(100-S.chronic*.3,S.hp+28);S.chronic=Math.max(0,S.chronic-.3)}
+  row.hp=S.hp;res.rows.push(row);
+ }
+ // 自己所有・リースの整備
+ if(S.veh!=='rent'){
+  if(S.sinceOil>=3000){addExp(4500);S.sinceOil-=3000;res.ev.push('オイル交換 ¥4,500')}
+  if(S.sinceTire>=30000){addExp(32000);S.sinceTire-=30000;res.ev.push('タイヤ4本交換 ¥32,000')}
+  const bp=S.veh==='own'?Math.max(0,(S.odo-80000)/1e6):.002;
+  if(S.maintBonus>0)S.maintBonus--;
+  if(R()<bp*(S.maintBonus>0?.4:1)+.002){const c=Math.round((40000+R()*160000)/1000)*1000;addExp(c);S.down=Math.max(S.down,3);res.ev.push(`故障（${S.veh==='own'?'過走行の軽バンで足回り・オルタネーター':'電装系'}）修理${yen(c)}、3日入庫`);log(`⚠ 車両故障 ${yen(c)}`)}
+ }
+ // 傭車ドライバー
+ if(S.drivers.length){
+  const rate=S.corp?21500:20000,dp=17000;let nos=0,m=0;
+  for(const v of [...S.drivers]){
+   v.wk++;
+   if(R()<.015){S.drivers.splice(S.drivers.indexOf(v),1);nos+=5;res.ev.push(`${v.nm}さんが連絡なしで飛んだ（今週5日分に穴）`);continue}
+   if(R()<.035){S.drivers.splice(S.drivers.indexOf(v),1);res.ev.push(`${v.nm}さんが退職（「個人で直接受けた方が稼げる」）`);continue}
+   let wd=0;for(let i=0;i<5;i++)R()<.95?wd++:nos++;
+   addSales(rate*wd);addExp(dp*wd);m+=(rate-dp)*wd;
+   if(R()<.005){S.rating-=6;const c=v.car?120000:0;addExp(c);res.ev.push(`${v.nm}さんが事故。安全管理者として事故報告・指導記録。${c?'自社車両の修理'+yen(c):''}`)}
+  }
+  if(nos){if(plan.cover&&S.hp>35){const k=Math.min(nos,7-days);if(k>0){addSales(rate*k);addExp(k*1500);S.hp-=k*12;res.hours+=k*10;res.ev.push(`欠員${nos}日のうち${k}日を自分で穴埋め`);nos-=k}}
+   if(nos){addExp(nos*15000);S.rating-=nos*1.2;res.ev.push(`欠員${nos}日分の元請けペナルティ${yen(nos*15000)}`)}}
+  S.hp-=S.drivers.length*1.6;res.hours+=S.drivers.length*1.5;
+  res.ev.push(`傭車${S.drivers.length}台の粗利 ${yen(m)}（点呼・シフト・電話対応で体力-${(S.drivers.length*1.6).toFixed(0)}）`);
+ }
+ res.hours+=2;// 経理・洗車・積込準備
+ // 週イベント
+ const mo=dOf(S.w).getMonth()+1;
+ if(R()<.22){
+  const evs=[
+   ()=>{S.koCut+=5;return '元請けが個建て単価を5円引き下げ（「全国一律の改定」）'},
+   ()=>{S.dpExtra+=12;return 'EC系の1日の個数が平均+12個。日当は据え置き'},
+   ()=>{const x=Math.round((R()-.45)*16);S.fuel=clamp(S.fuel+x,150,200);return `ガソリン価格が${x>=0?'+':''}${x}円 → ${S.fuel}円/L`},
+   ()=>{S.oki=Math.min(.05,S.oki+.008);return '置き配の指定が増えた。不在持ち戻りが減る'},
+   ()=>{if(S.koCut>0&&(S.inv||S.rating>65)){S.koCut-=5;return 'フリーランス新法を盾に単価交渉。5円戻った'}S.rating-=1;return '荷物の置き配盗難でクレーム。評価-1'},
+   ()=>{S.spot=Math.max(.3,S.spot-.05);return '同業者が増え、スポット案件の取り合いが激化'},
+   ()=>{if(S.veh==='rent')return '委託会社から「車両レンタル料の値上げを検討中」との通知';addExp(40000);return '駐車中に当て逃げされた。修理¥40,000（相手不明）'},
+   ()=>{if(mo===12||mo===11){addSales(30000);S.hp-=12;return '繁忙期の応援便（夜間）¥30,000。体力-12'}S.dpCut+=0;return '元請けの営業所で配車担当が交代。仕事の振り方が雑になった'},
+   ()=>{S.ban.dp=S.w+2;return 'デリバリー会社が元請けの監査でルート削減。EC系案件が2週間止まる'},
+  ];
+  const t=evs[Math.floor(R()*evs.length)]();res.ev.push(t);log(t);
+ }
+ if(S.rating<25&&!(S.ban.dp>S.w)){S.ban.dp=S.w+4;S.ban.ko=S.w+4;S.rating=45;res.ev.push('評価低下で元請けから契約打ち切り。EC・宅配案件は4週間後に別の委託会社で再スタート（評価45から）');log('⚠ 評価低下で契約打ち切り')}
+ S.rating=clamp(S.rating,0,100);S.hp=clamp(S.hp,0,100);
+ if(S.hp<=0){S.down=Math.max(S.down,7);S.chronic+=4;res.ev.push('過労で倒れた。1週間の休業（点滴代は自腹）');addExp(6000);log('⚠ 過労で倒れて1週間休業');S.hp=35}
+ // 借入
+ if(S.cash<0){S.debt+=-S.cash;res.ev.push(`現金不足 ${yen(-S.cash)} をカードローン（年15%）で借入`);S.cash=0}
+ if(S.debt>0){const it=S.debt*.15/52;S.debt+=it;if(S.cash>0){const r=Math.min(S.cash,S.debt);S.cash-=r;S.debt-=r}}
+ S.tot.hours+=res.hours;Yr(dOf(S.w).getFullYear()).hours+=res.hours;
+ res.sales=S.tot.sales;res.worked=worked;res.job=job;res.days=days;res.act=act;
+ S.w++;S._d=null;
+ if(res.ev.length)log(`第${S.w}週：`+res.ev.filter(e=>!e.startsWith('⚠')).join(' ／ '));
+ if(S.debt>3000000){S.done='bankrupt';log('借入300万円超。事業継続不能')}
+ if(S.w>=WEEKS&&!S.done){S.done='end'}
+ save();
+ return res;
+}
+
+function pending(prior){return S.sch.filter(s=>prior===undefined||s.prior===prior).reduce((a,s)=>a+s.a,0)}
+function netHourly(){
+ const est=estTaxNow();
+ const net=S.tot.sales-S.tot.exp-(S.tot.tax+S.tot.soc-S.tot.priorPaid)-pending(false)-est-S.tot.fines;
+ return S.tot.hours>0?net/S.tot.hours:0;
+}
+function estTaxNow(){const y=S.Y[dOf(S.w).getFullYear()];if(!y||y.res)return 0;const biz=(S.inv?y.sales/1.1:y.sales)-y.exp;const inc=Math.max(0,biz-650000);return itax(Math.max(0,inc-y.soc-580000))+inc*.1+(S.inv?y.sales/22:0)+Math.min(920000,inc*.11)}
+function bmwHourly(){return S.salary*.79/2050}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);return true}}catch(e){}return false}
+
+// ---------- 描画 ----------
+function render(){
+ const d=dOf(Math.min(S.w,WEEKS-1)),mo=d.getMonth()+1;
+ $('date').innerHTML=`第<b>${Math.min(S.w+1,WEEKS)}</b>週 / ${WEEKS}　${fmt(d)}〜`;
+ // 景色
+ const pal=mo>=3&&mo<=5?['#7cc4ea','#e3f3fa','#ffd34d']:mo>=6&&mo<=8?['#3aa0e0','#bfe6fb','#ffb020']:mo>=9&&mo<=11?['#e7a46a','#f8dcc0','#ff8a3d']:['#8a97a6','#d5dbe1','#eef1f4'];
+ $('sk1').setAttribute('stop-color',pal[0]);$('sk2').setAttribute('stop-color',pal[1]);$('sun').setAttribute('fill',pal[2]);
+ $('snow').setAttribute('opacity',mo===1||mo===2||mo===12?1:0);
+ $('mood').textContent=S.hp<30?'もう限界…':S.hp<55?'腰が重い':S.down>0?'休業中':mo===12?'繁忙期だ':'';
+ $('hud').innerHTML=`<span>体力 <b>${S.hp.toFixed(0)}</b></span><span>現金 <b>${yen(S.cash)}</b></span>${S.debt>0?`<span>借入 <b>${yen(S.debt)}</b></span>`:''}<span>ガソリン <b>${S.fuel}円</b></span>${S.drivers.length?`<span>傭車 <b>${S.drivers.length}台</b></span>`:''}`;
+ const maxhp=100-S.chronic*.3,y=S.Y[d.getFullYear()]||{sales:0,exp:0};
+ const nh=netHourly(),bh=bmwHourly();
+ const st=[
+  ['現金',yen(S.cash),S.cash<100000?'neg':''],
+  ['借入（年15%）',yen(S.debt),S.debt>0?'neg':''],
+  ['体力',`${S.hp.toFixed(0)} / ${maxhp.toFixed(0)}`,'',S.hp/100],
+  ['慢性疲労（腰・膝）',S.chronic.toFixed(1),S.chronic>25?'neg':''],
+  ['習熟度',S.skill.toFixed(0)],
+  ['元請け評価',S.rating.toFixed(0),S.rating<35?'neg':''],
+  ['保険等級',S.veh==='rent'?'レンタル込':`${S.grade}等級 ${yen(insPrem())}/月`],
+  ['走行距離',`${Math.round(S.odo).toLocaleString()}km`],
+  [`${d.getFullYear()}年 売上`,yen(y.sales)],
+  [`${d.getFullYear()}年 経費`,yen(y.exp)],
+  ['実質時給（税・社保込み）',yen(nh),nh<bh?'neg':'pos'],
+  ['比較：BMW営業の手取り時給',yen(bh)],
+  ['未払いの税・国保',yen(pending()),'neg'],
+  ['累計労働時間',`${Math.round(S.tot.hours).toLocaleString()}h`],
+ ];
+ $('stats').innerHTML=st.map(s=>`<div class="st"><small>${s[0]}</small><b class="${s[2]||''}">${s[1]}</b>${s[3]!==undefined?`<div class="bar"><i style="width:${clamp(s[3]*100,0,100)}%;background:${S.hp<30?'var(--red)':S.hp<55?'var(--yel)':'var(--grn)'}"></i></div>`:''}</div>`).join('');
+ const al=[];
+ if(S.down>0)al.push(`稼働不可：あと${S.down}日`);
+ if(S.hp<30)al.push('体力30未満：事故率3倍、発熱で欠勤する確率が上がる');
+ if(pending()>S.cash)al.push(`未払いの税・国保 ${yen(pending())} が現金を上回っている`);
+ if(S.chronic>30)al.push('慢性疲労が蓄積：最大体力が下がり、ぎっくり腰のリスクが高い');
+ $('alerts').innerHTML=al.map(a=>`<div class="warn">${a}</div>`).join('');
+ // 案件
+ const lock={rt:!S.rtOK||!S.inv,dc:!S.dcOK||!S.inv};
+ const ok=k=>!lock[k]&&!(S.ban[k]>S.w);if(!ok(plan.job))plan.job=['dp','ko','sp','rt','dc'].find(ok)||'sp';
+ $('jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>{const bn=S.ban[k]&&S.ban[k]>S.w;const dis=lock[k]||bn;return `<button class="job" data-j="${k}" aria-pressed="${plan.job===k}" ${dis?'disabled':''}><b>${j.n}</b><small>${j.d}${bn?'　※現在停止中':''}${lock[k]?'　※未獲得':''}</small></button>`}).join('');
+
+ $('days').innerHTML=[0,1,2,3,4,5,6,7].map(n=>`<button data-d="${n}" aria-pressed="${plan.days===n}">${n}日</button>`).join('');
+ $('daysNote').textContent=plan.days>=6?'週6〜7日：休みで回復できず、体力と慢性疲労が削れる。日当制の多くはこれが前提の稼ぎ方。':plan.days<=3?'週3日以下：生活費と固定費（車両・保険・年金）を割り込みやすい。':'週5日：体力は保つが、固定費を払うと手残りは薄い。';
+ const aOK={none:1,rest:1,maint:S.veh!=='rent',sales:1,kanri:!S.kanri,hire:S.kanri&&S.inv&&S.w>=26&&S.rating>=55,corp:!S.corp&&S.kanri};
+ $('acts').innerHTML=Object.entries(ACTS).map(([k,a])=>`<button class="chip" data-a="${k}" aria-pressed="${plan.act===k}" ${aOK[k]?'':'disabled'}>${a.n}</button>`).join('');
+ if(!aOK[plan.act])plan.act='none';
+ $('actNote').textContent=ACTS[plan.act].d+(plan.act==='hire'?`（枠 ${S.drivers.length}/${S.slots}）`:'')+(!aOK.hire&&!S.done?'　求人は：開業26週以降・評価55以上・講習済み・インボイス登録で解禁':'');
+ $('rousai').checked=!!S.rousai;
+ // 支払い予定
+ const up=[...S.sch].sort((a,b)=>a.y*13+a.m-(b.y*13+b.m)).slice(0,10);
+ const g={};for(const s of S.sch){const k=s.y*100+s.m;(g[k]=g[k]||{y:s.y,m:s.m,a:0}).a+=s.a}
+ const gl=Object.values(g).sort((a,b)=>a.y*100+a.m-(b.y*100+b.m)).slice(0,8);
+ const fx=(S.veh==='rent'?40000:S.veh==='lease'?32000:0)+insPrem()+8000+7000+1500+17920+(S.rousai?3650:0)+(S.corp?30000:0);
+ $('pay').innerHTML=`<li><span>毎月の固定費（車両・保険・駐車場・通信・会計ソフト・国民年金）</span><b>${yen(fx)}</b></li>`+(gl.length?gl.map(x=>`<li><span>${x.y}年${x.m}月の税・国保</span><b>${yen(x.a)}</b></li>`).join(''):'');
+ $('log').innerHTML=S.log.slice(0,80).map(l=>`<p><span class="w">第${l.w+1}週</span> ${l.t}</p>`).join('');
+}
+
+function dlg(h,body,btns){
+ $('dh').textContent=h;$('db').innerHTML=body;$('df').innerHTML='';
+ for(const[t,cls,fn]of btns){const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=t;b.addEventListener('click',fn);$('df').appendChild(b)}
+ if(!$('dlg').open)$('dlg').showModal();
+}
+
+function weekReport(r){
+ const net=S.cash-r.cash0;
+ const rows=r.rows.map(x=>`<tr><td>${x.d.getMonth()+1}/${x.d.getDate()}(${'日月火水木金土'[x.d.getDay()]})</td><td style="text-align:left">${x.job||''}</td><td>${x.pay?yen(x.pay):''}</td><td>${x.h?x.h.toFixed(1)+'h':''}</td><td>${x.fuel?yen(x.fuel):''}</td><td>${x.hp.toFixed(0)}</td><td class="ev">${x.ev.join('／')}</td></tr>`).join('');
+ return `<div class="kpi"><div class="st"><small>今週の現金増減</small><b class="${net<0?'neg':'pos'}">${yen(net)}</b></div><div class="st"><small>稼働</small><b>${r.worked}日 / ${r.hours.toFixed(0)}h</b></div><div class="st"><small>体力</small><b>${r.hp0.toFixed(0)}→${S.hp.toFixed(0)}</b></div></div>
+ <div class="scroll"><table><thead><tr><th>日付</th><th style="text-align:left">内容</th><th>売上</th><th>時間</th><th>燃料</th><th>体力</th><th style="text-align:left">出来事</th></tr></thead><tbody>${rows}</tbody></table></div>
+ ${r.ev.length?`<h3>今週の出来事</h3><ul>${r.ev.map(e=>`<li>${e}</li>`).join('')}</ul>`:''}
+ <p class="note">現金増減には月初の固定費（車両・保険・駐車場・通信・年金）と、その月の税・国保の引き落としを含む。</p>`;
+}
+
+function finalReport(){
+ // 2030年1〜3月分も発生ベースで計上
+ const ly=dOf(S.w).getFullYear();if(S.Y[ly]&&!S.Y[ly].res)yearEnd(ly,true);
+ const liab=pending(false),liabP=pending(true);
+ const equity=S.cash-S.debt-liab-liabP;
+ const gain=equity-S.cash0;
+ const nh=netHourly(),bh=bmwHourly();
+ const yrs=Object.entries(S.Y).map(([y,v])=>`<tr><td>${y}年</td><td>${yen(v.sales)}</td><td>${yen(v.exp)}</td><td>${yen(v.sales-v.exp)}</td><td>${Math.round(v.hours).toLocaleString()}h</td></tr>`).join('');
+ const lastY=S.Y[ly-1]||S.Y[ly]||{sales:0,exp:0};
+ const runProfit=Math.max(1,(lastY.sales-lastY.exp)*.7);
+ const perDriver=(S.corp?4500:3000)*5*50;
+ const need=Math.ceil(1e9/perDriver);
+ const yrs100=1e10/runProfit;
+ const bmw3=S.salary*.79*3;
+ const bad=S.done==='bankrupt';
+ return `<p class="big ${gain<0?'neg':'pos'}">${bad?'資金ショート：':''}3年間の純資産増減 ${yen(gain)}</p>
+ <p>同じ3年をBMWの営業で過ごした場合の手取り（推定、社保は会社が半分負担）：<b>${yen(bmw3)}</b>。差は <b class="${gain-bmw3<0?'neg':'pos'}">${yen(gain-bmw3)}</b>（生活費はどちらも同じだけかかるので、ここでは差だけを見る）。</p>
+ <div class="kpi">
+ <div class="st"><small>総売上</small><b>${yen(S.tot.sales)}</b></div>
+ <div class="st"><small>総経費</small><b>${yen(S.tot.exp)}</b></div>
+ <div class="st"><small>払った税・国保・年金</small><b>${yen(S.tot.tax+S.tot.soc)}</b></div>
+ <div class="st"><small>終了時点の未払い税・国保</small><b class="neg">${yen(liab+liabP)}</b></div>
+ <div class="st"><small>総労働時間</small><b>${Math.round(S.tot.hours).toLocaleString()}h</b></div>
+ <div class="st"><small>実質時給</small><b class="${nh<bh?'neg':'pos'}">${yen(nh)}</b></div>
+ <div class="st"><small>事故</small><b>${S.tot.acc}回</b></div>
+ <div class="st"><small>慢性疲労</small><b>${S.chronic.toFixed(1)}</b></div>
+ <div class="st"><small>走行距離</small><b>${Math.round(S.odo).toLocaleString()}km</b></div>
+ <div class="st"><small>傭車</small><b>${S.drivers.length}台</b></div>
+ </div>
+ <div class="scroll"><table><thead><tr><th>年</th><th>売上</th><th>経費</th><th>差引</th><th>時間</th></tr></thead><tbody>${yrs}</tbody></table></div>
+ <h3>経営者の視点：100億から逆算する</h3>
+ <div class="ceo"><b>1. 自分が走るモデルの上限。</b> 日当¥18,000×週6日×50週でも売上は年540万円。ここから車両・保険・燃料で年150万円前後が消え、残りに国保・年金・税がかかる。上限を決めるのは自分の体力と1日24時間で、経験を積んでも単価は上がらない（個建ては習熟で個数が増えるが、単価は下がっていく）。</div>
+ <div class="ceo"><b>2. 人を使うモデルの数字。</b> 傭車1台の粗利は1日¥${(S.corp?4500:3000).toLocaleString()}、年${man(perDriver)}円。年10億円の粗利には約<b>${need.toLocaleString()}台</b>が要る。離職（週3.5%＝年に約8割が入れ替わる）、飛び、事故の管理責任が台数に比例して増える。中間マージンを取る側に回っても、労働集約であることは変わらない。</div>
+ <div class="ceo"><b>3. 今回の結果のペース。</b> 最終年の税引後の利益（推定${yen(runProfit)}／年）を毎年積み上げても、100億円まで<b>${yrs100>9999?'1万年以上':Math.round(yrs100).toLocaleString()+'年'}</b>かかる。この事業は「資産を作る仕組み」ではなく「時間を売上に変える仕事」に近い。</div>
+ <div class="ceo"><b>4. 構造上、利益が残る場所。</b> 荷主（EC事業者）、元請け（配車とルートを握る側）、ラストワンマイルのプラットフォーム（アプリで需給をつなぐ側）、車両リース・保険・燃料カードなどドライバーに売る側。実際に走る側は、規制強化（安全管理者・業務記録）、インボイス、単価改定のコストを最後に引き受ける。観察するなら、走る側ではなく取る側の構造を見る。</div>`;
+}
+
+function setup(){
+ dlg('開業の条件を決める',`<p>2027年4月に会社を辞めて軽貨物で独立する、という前提で3年（156週）を走る。数字は実在の相場から作ってある。</p>
+ <div class="fld"><label for="f-sal">前職の年収（国保・住民税の初年度の計算に使う）</label><input id="f-sal" type="number" inputmode="numeric" value="4000000" step="100000"></div>
+ <div class="fld"><label for="f-cash">開業資金</label><input id="f-cash" type="number" inputmode="numeric" value="1000000" step="100000"></div>
+ <div class="fld"><label for="f-veh">車両</label><select id="f-veh"><option value="rent">委託会社のレンタル（月¥40,000・保険込み・事故の免責¥10万）</option><option value="lease">新車リース（月¥32,000＋黒ナンバー任意保険を自分で契約）</option><option value="own">中古軽バンを現金購入（¥70万・走行6.2万km・車検と故障は自腹）</option></select></div>
+ <label class="tg"><input type="checkbox" id="f-inv" checked> インボイス登録する（消費税を納める。未登録だとEC・宅配は5%減額、ルート・直契約・傭車が不可）</label>
+ <p class="note">生活費はこのゲームに入っていない。表示される現金は事業用のお金で、ここから家賃や食費を出すとさらに減る。</p>`,
+ [['開業する','',()=>{newGame({salary:+$('f-sal').value||4000000,cash:+$('f-cash').value||1000000,veh:$('f-veh').value,inv:$('f-inv').checked});plan={job:'dp',days:5,act:'none'};$('dlg').close();render()}]]);
+}
+
+function go(n){
+ if(!S||S._tmp){setup();return}
+ if(S.done){if(S&&S.done)showEnd();return}
+ $('scene').classList.add('run');
+ let last=null;
+ for(let i=0;i<n;i++){const before=S.tot.acc+S.tot.sick;last=runWeek();if(!last||S.done)break;if(plan.act!=='none'&&plan.act!=='rest')plan.act='none';if(n>1&&(S.tot.acc+S.tot.sick>before||S.down>0||S.hp<25))break}
+ setTimeout(()=>$('scene').classList.remove('run'),900);
+ render();
+ if(S.done)showEnd();
+ else if(last)dlg(`第${S.w}週の結果`,weekReport(last),[['次の週へ','',()=>$('dlg').close()]]);
+}
+function showEnd(){dlg(S.done==='bankrupt'?'事業終了：資金ショート':'3年間の決算',finalReport(),[['最初からやり直す','',()=>{try{localStorage.removeItem(KEY)}catch(e){}$('dlg').close();setup()}],['閉じる','g',()=>$('dlg').close()]])}
+
+$('jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b&&!b.disabled){plan.job=b.dataset.j;render()}});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){plan.days=+b.dataset.d;render()}});
+$('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){plan.act=b.dataset.a;render()}});
+$('cover').addEventListener('change',e=>plan.cover=e.target.checked);
+$('rousai').addEventListener('change',e=>{if(S){S.rousai=e.target.checked;save()}});
+$('dlg').addEventListener('cancel',e=>{if(!S||S._tmp)e.preventDefault()});
+$('run').addEventListener('click',()=>go(1));
+$('run4').addEventListener('click',()=>go(4));
+$('reset').addEventListener('click',()=>dlg('最初からやり直す？','<p>今の進行は消える。</p>',[['やり直す','',()=>{try{localStorage.removeItem(KEY)}catch(e){}$('dlg').close();setup()}],['やめる','g',()=>$('dlg').close()]]));
+
+if(load()&&S&&S.sch){render();if(S.done)showEnd()}else{S=null;setup();S||(S={w:0,cash:0,debt:0,hp:100,chronic:0,skill:0,rating:50,grade:6,accYears:0,veh:'rent',odo:0,fuel:170,drivers:[],slots:0,sch:[],Y:{},tot:{sales:0,exp:0,tax:0,soc:0,hours:0,days:0,acc:0,sick:0,fines:0,priorPaid:0},log:[],ban:{},salary:4000000,cash0:0,inv:true,done:false,_tmp:true});render()}
+}
+</script>
+</body>
+</html>
