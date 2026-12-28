@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>潜伏の街</title>
+<meta name="claude:search" content="海と山のある街を自由に歩き回る、見下ろし型オープンワールドの成長シミュレーションゲーム。3年間（72手）で街の出来事を観察し、離れた場所に共通する構造を見つけて「型」にし、現場で試して仕組み収入に変える。四季で景色が変わる。学びのゲーム、街歩きRPG、経営シミュレーション。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12383a;--sub:#4b6566;--paper:#fffdf6;--line:#d5ddd3;--sea:#1d7f8c;--red:#d9432f;--wash:#e6f0ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sea);color:var(--ink);font:500 16px/1.65 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:6px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--wash)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.go:hover{background:#b93423}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;-webkit-user-select:none;user-select:none}
+#hud{position:fixed;inset:10px 10px auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#stat{background:var(--paper);border-radius:14px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:0 16px;font-size:14px;box-shadow:0 3px 0 #0f3a3c55;font-variant-numeric:tabular-nums}
+#stat b{font-size:17px;font-weight:900}
+#hands i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--red);margin-left:4px;vertical-align:-1px}
+#hands i.on{background:var(--red)}
+#nav{display:flex;gap:6px;pointer-events:auto}
+#nav button{border-color:var(--paper);box-shadow:0 3px 0 #0f3a3c55;padding:6px 13px;font-size:15px}
+#hint{flex-basis:100%;font-size:14px}
+#hint span{background:var(--ink);color:#fff;border-radius:10px;padding:5px 12px;display:inline-block;max-width:560px;line-height:1.5}
+#act{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:17px;padding:11px 26px;border-radius:16px;box-shadow:0 4px 0 #7c2115;max-width:92vw;width:max-content}
+#toast{position:fixed;left:50%;bottom:124px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:9px 18px;font-size:15px;width:max-content;max-width:90vw;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+#title{position:fixed;inset:0;display:flex;align-items:flex-end;background:linear-gradient(#12383a00 25%,#12383ae6 78%);color:#fff;padding:24px max(5vw,20px) max(32px,env(safe-area-inset-bottom))}
+#title div{max-width:600px}
+#title h1{font-size:clamp(44px,9vw,76px);line-height:1.05;margin:0 0 10px;font-weight:900}
+#title p{margin:0 0 18px;font-size:17px}
+#title button{font-size:18px;padding:11px 28px;margin-right:8px}
+#title .alt{background:#ffffff22;border-color:#fff;color:#fff}
+dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-shadow:0 8px 0 #0f3a3c66}
+dialog::backdrop{background:#12383a88}
+#body{padding:20px 22px 22px;overflow-y:auto;max-height:calc(100dvh - 32px)}
+h2{font-size:24px;line-height:1.25;margin:0 48px 4px 0;font-weight:900}
+h3{font-size:17px;margin:20px 0 6px;font-weight:900}
+#body p{margin:8px 0}
+#body svg{max-width:460px}
+#body p.big{margin:6px 0}
+.sub{color:var(--sub);font-size:14px}
+#x{position:absolute;top:12px;right:12px;width:44px;padding:0;border:0;font-size:22px;line-height:1}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opts button{text-align:left;line-height:1.5;padding:10px 14px}
+.opts .go{text-align:center}
+.box{background:var(--wash);border-radius:14px;padding:12px 16px;margin:12px 0}
+.box b{font-weight:900}
+.note{display:block;width:100%;text-align:left;border-color:var(--line);margin:6px 0;font-weight:500;line-height:1.5}
+.note[aria-pressed=true]{border-color:var(--red);background:#fdeae4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tabs{display:flex;gap:6px;margin:10px 0 14px;flex-wrap:wrap}
+.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+svg{display:block;width:100%;height:auto}
+svg text{font:500 13px "Zen Maru Gothic",sans-serif;fill:var(--sub)}
+.bar{display:grid;grid-template-columns:6.5em 1fr 3.5em;gap:8px;align-items:center;font-size:15px;margin:5px 0}
+.bar i{height:16px;border-radius:5px;background:var(--sea);min-width:2px}
+.bar b{text-align:right}
+.big{font-size:clamp(25px,7vw,34px);font-weight:900;line-height:1.2;color:var(--red)}
+textarea,select{width:100%;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:10px 12px;margin-top:6px}
+select{min-height:46px}
+#map{width:100%;margin-top:14px;border-radius:12px;display:block}
+a{color:var(--sea);font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:560px){#stat{gap:0 12px;padding:7px 12px}#nav button{padding:5px 11px}#body{padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="街。矢印キーかWASDで歩き、Enterで調べる" role="img"></canvas>
+<div id="hud" hidden>
+  <div id="stat"><span id="date"></span><span id="hands"></span><span>現金 <b id="cash"></b></span><span>仕組み収入 <b id="inc"></b></span></div>
+  <div id="nav"><button id="bNote">ノート</button><button id="bMap">地図</button><button id="bGrow">成長</button></div>
+  <div id="hint"><span id="hintT"></span></div>
+</div>
+<button id="act" class="go" hidden></button>
+<div id="toast" role="status"></div>
+<section id="title"><div>
+  <h1>潜伏の街</h1>
+  <p>3年、72手。街を歩き、出来事を観察し、離れた場所に隠れた「同じ構造」を見抜け。成果が動かない時期に何を積むかで、結末が変わる。</p>
+  <button id="start" class="go">街に出る</button><button id="again" class="alt" hidden>最初から</button>
+  <p id="links" class="sub" style="color:#fff;margin:14px 0 0"><a style="color:#fff" href="./index.html">コンパスへ</a>　<a style="color:#fff" href="./guide.html">導きへ</a></p>
+</div></section>
+<dialog id="dlg" aria-labelledby="dh"><button id="x" aria-label="閉じる">×</button><div id="body"></div></dialog>
+
+<script>
+{
+/* ============ 学びのデータ ============ */
+// 型: 街のどこにでも現れる8つの構造。real は現実の職場で使う観察課題
+const KATA={
+ neck:{n:'ボトルネック',p:'全体の速さは、一番細い一か所だけが決める。他をいくら良くしても結果は変わらない。',real:'初回来店から納車までの工程を書き出し、客が一番長く待つ工程を1つ特定する。'},
+ comp:{n:'複利',p:'増えた分が、次の増え方を大きくする。毎回ゼロから始まる努力とは、別の生き物だ。',real:'自分の顧客を「紹介で来た」「新規で来た」に分け、紹介がさらに紹介を生んだ例を数える。'},
+ lag:{n:'遅れ',p:'投入と成果の間には時間差がある。待つ間に見るのは成果ではなく、前進を示す先行指標だ。',real:'成約の手前にある数字（再来店数、提案数など）を1つ選び、2週間だけ毎日記録する。'},
+ sys:{n:'仕組み化',p:'判断を人から切り離し、物や手順に埋め込む。すると、自分がいなくても回る。',real:'今週3回以上した説明を1つ選び、新人がそのまま使える1枚の手順にする。'},
+ ctx:{n:'文脈が値段を決める',p:'価値は物の中だけにはない。どこで、誰が、何と比べて見るかが値段を決める。',real:'同じ車種で値引きを求めた客と求めなかった客を比べ、何と比較していたかを書く。'},
+ trust:{n:'信頼残高',p:'短期の損を引き受けた記録が、後の取引コストを下げる。疑われないことは資産だ。',real:'指名され続ける先輩が「売らなかった」場面を1つ聞き出し、その後どうなったかを記録する。'},
+ test:{n:'一つだけ変える',p:'一度に一つだけ変えて、結果を見る。全部変えれば、成功しても理由が残らない。',real:'初回の一言だけを2種類に分け、10組ずつ試して次回予約の数を比べる。'},
+ cut:{n:'捨てて集める',p:'力は足して強くなるのではない。向きをそろえ、残りを捨てたとき強くなる。',real:'今月の行動を全部書き出し、成果に結びついていない上位2つを来週やめる。'}
+};
+// 観察: k=型, t=出来事, o=[構造, 表面, 表面], h=外した時の手がかり, s=ノートの要約
+const PL=[
+ {id:'ramen',n:'行列のラーメン屋',x:1130,y:1330,w:120,wall:'#f6e3c0',roof:'#b8402e',aw:'#d9432f',k:'neck',t:'店の前に12人。だが中をのぞくと、席は半分空いている。釜は一つ。麺が茹で上がるたびに、3人だけが食べ始める。',o:['席を倍にしても、待ち時間は縮まらない','人気がありすぎるから並ぶのは仕方ない','呼び込みを増やせばもっと売れる'],h:'空席があるのに客が座れない。何が足りていない？',s:'空席があるのに行列。釜は一つ。'},
+ {id:'crane',n:'港のクレーン',x:480,y:1800,d:'crane',cw:70,k:'neck',t:'埠頭にトラックが6台並んでいる。運転手は全員エンジンを切って寝ている。荷を降ろすクレーンは1基。動き続けているのは、それだけだ。',o:['運転手を急がせても、荷の量は変わらない','運転手の意識が低いから遅れている','トラックを増やせば多く運べる'],h:'休まず動いているのは誰で、待っているのは誰か。',s:'トラック6台が、クレーン1基を待つ。'},
+ {id:'weir',n:'川の堰',x:1800,y:860,d:'weir',cw:20,k:'neck',t:'山は昨日大雨だった。堰の上流は水があふれそうなのに、下流の流れは昨日と同じ。水門の開きは、手のひら一枚分しかない。',o:['下流の水量は、雨ではなく水門の幅で決まる','雨が下流に届くまで、もう少しかかる','雨の量が足りなかった'],h:'上流には水が余っている。それでも増えないのはなぜか。',s:'上流は満水。水門の幅しか流れない。'},
+ {id:'cedar',n:'神社の大杉',x:880,y:350,d:'cedar',cw:40,k:'comp',t:'樹齢400年。隣の若木の切り株と見比べる。年輪の厚みはほぼ同じ1年3ミリ。だが幹が太いこちらは、同じ3ミリでも一周が桁違いに長い。',o:['太くなった幹そのものが、次の一年の増え幅を広げる','特別な品種だから大きい','毎年の成長の厚みが若木の何倍もある'],h:'厚みは若木と同じ。違うのは、何に対して3ミリ足されるかだ。',s:'同じ3ミリの年輪でも、太い幹ほど増える量が大きい。'},
+ {id:'salon',n:'広告を出さない美容室',x:1275,y:1330,w:110,wall:'#f5d9d4',roof:'#3d8f8a',aw:'#3d8f8a',k:'comp',t:'予約は2か月先まで埋まっている。看板は小さく、広告はゼロ。聞けば、客の一人ひとりが平均で年に一人、友人を連れてくるという。その友人もまた。',o:['増えた客が、次の客を増やす人数になっている','店主の腕がいいから客が来る','立地がいいから客が来る'],h:'去年の客が、今年は何をしているか。',s:'客が客を連れてきて、その客もまた連れてくる。'},
+ {id:'lib',n:'図書館の老人',x:1130,y:860,w:140,wall:'#e9e2d2',roof:'#7a5a44',k:'comp',t:'分厚い専門書を、雑誌のような速さでめくる老人がいる。「速読じゃない。八割はもう知っている話だから、残り二割だけ読めばいい」',o:['読んだ量が、次を読む速さを上げている','若い頃から頭の回転が速かった','簡単な本を選んでいる'],h:'速さの原因は、今日の努力ではなく過去のどこにある？',s:'知っていることが多いほど、次を速く読める。'},
+ {id:'orch',n:'若い果樹園',x:2100,y:940,d:'orchard',cw:30,k:'lag',t:'柿の苗を植えて3年。実はまだ一つもない。それでも農家は毎朝、幹の太さと枝の数を帳面につけている。「実だけ見てたら、去年切り倒してたよ」',o:['実がない間も、幹の太さで前進を測れる','毎朝見れば愛情が伝わって育つ','3年で実がないなら植える場所を間違えた'],h:'農家は、実の代わりに何を数えているか。',s:'実がない3年、幹の太さを測り続ける。'},
+ {id:'mold',n:'金型工場',x:560,y:1080,w:190,wall:'#c9cfcb',roof:'#5f7276',flat:1,k:'lag',t:'4か月間、製品の出荷はゼロ。職人は鉄の塊を削っているだけだ。完成すれば、この型から1日8千個の部品が出る。帳簿には、まだ赤字しか載っていない。',o:['今の帳簿に載らない作業が、後の出荷量を決めている','出荷ゼロの部署は縮小すべきだ','削る速さを上げれば今日から出荷できる'],h:'4か月後の8千個は、いつ作られているのか。',s:'出荷ゼロの4か月が、日産8千個を決める。'},
+ {id:'cons',n:'動かない工事現場',x:1290,y:860,d:'cons',cw:110,k:'lag',t:'半年通っても、地上には何も建っていない。穴の底では杭が打たれ続けている。監督の板には「杭 41 / 60」。隣の平屋は、とっくに完成した。',o:['見えない場所の「41本」が、進み具合を示している','半年で何も建たないのは怠けている証拠だ','隣と同じ工法にすれば早く高く建つ'],h:'監督は、地上の高さを見ていない。何を数えている？',s:'地上はゼロ。だが杭は41本進んでいる。'},
+ {id:'vend',n:'深夜の自動販売機',x:1495,y:1085,d:'vend',cw:34,k:'sys',t:'朝7時。補充に来た男が、空になった列を数えている。「昨夜は38本。俺は寝てた」。値段も、釣り銭も、受け渡しも、箱の中で決まっている。',o:['売る判断が箱に埋め込まれ、人の時間から離れている','夜中は喉が渇く人が多い','補充の男が人一倍働き者だ'],h:'38本を売ったのは誰か。男は何をしていた？',s:'持ち主が寝ている間に38本売れた。'},
+ {id:'bake',n:'店主のいないパン屋',x:1420,y:1330,w:120,wall:'#f7e8b9',roof:'#c98033',aw:'#e8a33d',k:'sys',t:'店主は旅行中。アルバイト2人が焼いたパンは、いつもと同じ味だ。壁に、粉の重さ、水温、発酵の終わりを見分ける写真が貼ってある。',o:['店主の判断が壁の紙に移されている','優秀なアルバイトを雇えた','パンは誰が焼いてもだいたい同じだ'],h:'店主の頭の中にあったものは、今どこにある？',s:'店主が不在でも、壁の紙どおりで同じ味。'},
+ {id:'signal',n:'交差点の信号機',x:1062,y:1212,d:'signal',cw:10,k:'sys',t:'古い写真では、ここに警官が立ち、手を振って車をさばいていた。今は誰もいない。それでも毎日2万台が、ぶつからずに通り過ぎる。',o:['譲る順番の判断が、色という約束に置き換わった','運転手の性格が昔より良くなった','車が減ったから警官が要らなくなった'],h:'警官の「判断」は消えたのか、移されたのか。',s:'警官が消えても、色の約束が2万台をさばく。'},
+ {id:'tea',n:'山頂の茶屋',x:1700,y:260,w:130,wall:'#e4cfa6',roof:'#6d4b34',k:'ctx',t:'水が一本400円。ふもとでは110円の、同じ銘柄だ。汗だくの登山客は値札を見もせず買い、礼まで言って飲み干す。',o:['水は同じ。変わったのは、飲む人が置かれた状況だ','山の水は味がいい','店主が足元を見て騙している'],h:'客は礼を言っている。水の中身は同じだ。何が違う？',s:'110円の水が、山頂では400円で礼を言われる。'},
+ {id:'clock',n:'時計店のウインドウ',x:1290,y:1570,w:120,wall:'#dfe3da',roof:'#2f4a56',aw:'#2f4a56',k:'ctx',t:'30万円の時計。先月まで一本で飾って、売れなかった。今月は隣に180万円の時計を置いた。30万円のほうが、週に2本売れている。',o:['比べる相手が変わり、同じ値段の見え方が変わった','30万円の時計の品質が上がった','180万円の時計が欲しい客が増えた'],h:'時計も値段も変わっていない。変わったのは何か。',s:'180万円を隣に置くと、30万円が売れ始めた。'},
+ {id:'fish',n:'魚市場',x:780,y:1790,w:170,wall:'#d3e3e2',roof:'#2d7f94',flat:1,k:'ctx',t:'夜明けに一尾900円で競り落とされた鯛。昼には丘の上の料亭で、「今朝、目の前の港で揚がりました」の一言と共に、一切れ1,800円で出る。',o:['出す場所と語られ方が、値段の大半を作っている','料亭は仕入れ値を知らずに損をしている','昼になると鯛の味が良くなる'],h:'魚は一尾のまま。900円から上の部分は、何の値段か。',s:'一尾900円の鯛が、料亭では一切れ1,800円。'},
+ {id:'stand',n:'無人の野菜売り場',x:2330,y:1095,d:'stand',cw:60,k:'trust',t:'料金箱と野菜だけ。見張りはいない。「計算が合わない日はほとんどない。形の悪いのは、10年ずっとおまけにしてきたからね」',o:['10年分の誠実さが、見張りの費用を消している','田舎の人は全員正直だからだ','野菜が安いから盗む価値がない'],h:'見張りを雇わずに済むのは、過去の何のおかげか。',s:'10年おまけを続けた店に、見張りは要らない。'},
+ {id:'mech',n:'断る整備士',x:820,y:1080,w:150,wall:'#dcd5c4',roof:'#a03c30',flat:1,k:'trust',t:'「この修理、まだ要らないよ。半年後にまた見せて」。5万円の仕事を目の前で断った。順番待ちの客が言う。「だからみんな、車を買う時も彼に聞くんだ」',o:['5万円を捨てて、次から疑われない立場を買った','整備士は忙しくて仕事を減らしたい','整備士は商売が下手だ'],h:'断った後、客は次に何を相談しに来るか。',s:'5万円の修理を断る整備士に、全員が相談する。'},
+ {id:'waga',n:'今日は売らない和菓子屋',x:2110,y:1570,w:120,wall:'#f1ead8',roof:'#4d5d48',aw:'#6b4a7a',k:'trust',t:'「本日、餡の出来が悪く、お休みします」。貼り紙の前で、客は怒らずに引き返す。翌朝、値段も聞かずに10箱の注文が入った。',o:['休んだ一日の損が、確かめずに買える店を作った','休んで品薄にしたから欲しくなった','たまたま大口の客が来た'],h:'翌朝の客は、なぜ品質を確かめなかったのか。',s:'出来の悪い日に休む店へ、値段も聞かず10箱。'},
+ {id:'fishr',n:'桟橋の釣り人',x:900,y:1975,d:'fisher',cw:10,k:'test',t:'隣の男は竿も餌も場所も次々に変え、今日は1匹。この老人は針の深さだけを1メートルずつ変えていく。「5メートルだ。明日もここから始められる」',o:['変えたのが一つだけだから、効いた理由が残る','老人のほうが竿が高級だ','たくさん変えたほうが早く当たりに出会う'],h:'老人には「明日の出発点」がある。隣の男にはない。違いは？',s:'深さだけ変える老人は、明日の出発点を持つ。'},
+ {id:'batt',n:'バッティングセンター',x:1440,y:860,d:'batt',cw:120,k:'test',t:'毎週200球打つ会社員は、2年間同じ打率。隣の少女は20球しか打たない。10球ごとに足の位置だけを変え、当たった数を手すりにチョークで書く。',o:['量ではなく、変化と記録の組が上達を生んでいる','少女には才能がある','会社員は200球では練習量が足りない'],h:'会社員は少女の10倍打っている。足りないのは球数か？',s:'200球の会社員は横ばい。20球の少女は記録して伸びる。'},
+ {id:'roast',n:'焙煎小屋',x:1690,y:1080,w:110,wall:'#c79f76',roof:'#4d3a30',k:'test',t:'同じ豆の袋が6つ。違うのは火を止めた時間だけ、15秒刻み。「前は豆も火も量も一緒に変えてた。うまい日があっても、二度と作れなかったよ」',o:['他を固定したから、15秒の差が何を生むか読める','豆を高級品に替えたからうまくなった','6回も焼けば一つは当たる'],h:'「二度と作れなかった」のは、何が分からなかったからか。',s:'火の時間だけ15秒刻みで変えた、6つの袋。'},
+ {id:'gard',n:'丘の庭師',x:2440,y:1360,d:'garden',cw:30,k:'cut',t:'庭師が、つぼみの半分以上を切り落としている。まだ咲ける、元気なつぼみだ。「全部残すと、全部小さく咲く」',o:['限られた養分の行き先を、切ることで決めている','病気のつぼみを取り除いている','手入れを楽にするために減らしている'],h:'切ったのは元気なつぼみだ。切った分はどこへ行く？',s:'元気なつぼみを半分切ると、残りが大きく咲く。'},
+ {id:'curry',n:'品書き一行のカレー屋',x:1430,y:1570,w:110,wall:'#f3cf83',roof:'#7b3f2a',aw:'#c2571f',k:'cut',t:'品書きは一行、「カレー」。昔は40品あったという。注文を聞く時間も、仕入れの迷いも、余る食材も消えた。鍋の研究だけに毎日3時間使える。',o:['39品を捨てて、時間を一つの鍋に集めた','店主が料理を覚えられなかった','流行のメニューがカレーだった'],h:'39品がなくなって空いたものは、何に使われているか。',s:'40品を1品にして、毎日3時間を鍋に使う。'},
+ {id:'light',n:'岬の灯台',x:230,y:1770,d:'light',cw:50,k:'cut',t:'30キロ先の船に届く光。その電球は、拳ほどの大きさしかない。レンズが、四方へ散る光を一本に束ねている。',o:['光を増やしたのではなく、散る光の向きをそろえた','とても強い特別な電球を使っている','高い場所にあるから届く'],h:'電球は小さい。では、レンズは何をしている？',s:'拳ほどの電球を束ねて、30キロ先へ届かせる。'},
+ /* ---- 現場 ---- */
+ {id:'deal',n:'輸入車ディーラー',x:1280,y:1085,w:270,wall:'#dbe8ea',roof:'#24474f',flat:1,glass:1,site:'neck',cost:10,pay:5,t:'来店は増えた。だが週末の試乗は1日6組が限界だ。車は4台空いている。免許の確認と鍵の受け渡しができる社員が、一人しかいない。店長は「呼び込みを強化しろ」と言う。',win:'客が到着する前に免許確認を終える手順に変え、鍵の担当を2人にした。試乗は1日14組。呼び込みは1円も増やしていない。',h:'車は空いている。客も来ている。待たせているのは、たった一か所だ。'},
+ {id:'komu',n:'親方の工務店',x:640,y:860,w:170,wall:'#e3c9a0',roof:'#56707a',site:'sys',cost:15,pay:6,t:'親方が風邪で3日休んだら、3つの現場が全部止まった。寸法の決め方も、材料の選び方も、親方しか知らない。親方は「俺がもっと頑張る」と言う。',win:'よくある判断20個を、写真付きの板にして現場に掛けた。次に親方が休んだ週、止まった現場はゼロ。',h:'頑張りを増やしても、親方の体は一つだ。判断はどこに置ける？'},
+ {id:'cafe',n:'メニュー80種の喫茶店',x:1135,y:1570,w:130,wall:'#efd9c9',roof:'#3f6b57',aw:'#3f6b57',site:'cut',cost:15,pay:8,t:'客の要望に全部応えて80品。仕込みに6時間、廃棄は毎日ゴミ袋3つ。注文の7割は、卵サンドとコーヒーだ。店主は81品目を考えている。',win:'9品に減らした。仕込みは2時間、廃棄は袋半分。卵サンドは街で一番と言われ始めた。',h:'7割の注文は2品に集まっている。残り78品は何を奪っている？'},
+ {id:'ryo',n:'値下げする旅館',x:2440,y:1570,w:220,wall:'#ead9ba',roof:'#5a3f3a',site:'ctx',cost:25,pay:12,t:'1泊1万8千円から、1万2千円へ。それでも空室だらけ。予約サイトでは、駅前のビジネスホテルと同じ列に並んでいる。東の部屋からは、朝日が海から昇る。',win:'「朝日の部屋」として東側だけを分け、記念日の宿として紹介し直した。3万4千円で、翌月から埋まり始めた。建物は何も変えていない。',h:'客は今、この宿を何と比べているか。'},
+ {id:'used',n:'疑われる中古車店',x:660,y:1570,w:180,wall:'#ddd8c8',roof:'#c0762e',flat:1,site:'trust',cost:20,pay:8,t:'来る客は、全員が値切り、全員が「事故車じゃないの？」と聞く。店主は隠していないが、傷のことを聞かれるまで黙っていた。',win:'傷と弱点を、値札より大きく車に貼った。最初の月は2台売り逃した。4か月目、「ここは先に言う店だ」と、値切らない客が来始めた。',h:'値段が問題ではない。客は何を確かめるために時間を使っている？'},
+ {id:'kobo',n:'売上が揺れる革工房',x:850,y:1330,w:130,wall:'#d7b38c',roof:'#704430',site:'test',cost:10,pay:6,t:'先月、写真と値段と色と説明文を一度に変えた。売上は2割落ちた。どれが悪かったのか分からず、職人は今月も全部変えようとしている。',win:'全部を元に戻し、写真だけを変えて2週間。売上は1.3倍。次は値段だけ。もう、当たりの理由が分かる。',h:'2割落ちた。「なぜ」に答えられないのは、どう変えたからか。'},
+ {id:'music',n:'生徒が増えない音楽教室',x:2490,y:1085,w:130,wall:'#f2dfe3',roof:'#7d4d6e',site:'comp',cost:20,pay:10,t:'毎月広告を出して3人入り、3人辞める。5年間ずっと30人。先生は広告費を倍にするつもりだ。発表会は、生徒の家族しか入れない。',win:'発表会で、生徒が友人を一人招けるようにした。招かれた子が入会し、次の会でまた誰かを招く。広告なしで、30人が51人になった。',h:'広告は毎月ゼロから始まる。増えた生徒が、次を増やす道はあるか。'},
+ {id:'robo',n:'ロボット農機の試作小屋',x:2390,y:560,w:150,wall:'#cfdad3',roof:'#3a6f7d',flat:1,site:'lag',cost:30,pay:15,t:'8か月、売上ゼロ。出資者は「来月売れなければ終わりだ」と言う。壁の表では、畝を外れずに進めた距離が、毎月ほぼ倍になっている。12メートル、25、48、90…。',win:'判断の基準を売上から「走行距離」に変え、「400メートルに届かなければ撤退」と先に決めた。2か月半後に到達。最初の農家が3台注文した。',h:'売上はゼロ。だが壁の表には、動いている数字がある。'},
+ {id:'home',n:'自宅アパート',x:1700,y:1570,w:140,wall:'#e8e4d6',roof:'#6b7f86',home:1}
+];
+const P=Object.fromEntries(PL.map(p=>[p.id,p]));
+const OBS=PL.filter(p=>p.k),SITES=PL.filter(p=>p.site);
+const VEH=[['徒歩',0,200],['自転車',5,300],['中古のハッチバック',40,430],['憧れのクーペ',1000,560]];
+const area=p=>p.y<480?'山':p.x>1960?(p.y<1200?'東の農地':'海辺の丘'):p.y>1680?'港':p.x<1000?'工場街':'中心街';
+
+/* ============ 状態 ============ */
+const $=i=>document.getElementById(i),KEY='senpuku-town:v1',END=36;
+const fresh=()=>({v:1,x:1700,y:1610,month:0,hand:2,cash:10,work:0,notes:{},kata:{},sites:{},fail:0,cnt:{obs:0,exp:0,work:0,miss:0,rest:0},hist:[[0,0]],diag:-2,veh:0,logs:[],draft:'',on:0,end:0});
+let S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const yen=v=>Math.round(v).toLocaleString('ja-JP')+'万円';
+const clear=k=>OBS.filter(p=>p.k===k&&S.notes[p.id]===2);
+const solved=()=>SITES.filter(p=>S.sites[p.id]);
+// 仕組み収入: 深まった型は1.5倍。現場が数字に出るごとに学びが他へ転用され全体が15%ずつ伸びる
+const LAG=4,wait=p=>S.sites[p.id]?Math.max(0,S.sites[p.id]-1+LAG-S.month):0; // sites には「着手した月+1」が入る
+const income=()=>{const a=solved().filter(p=>!wait(p));return a.reduce((s,p)=>s+p.pay*(S.kata[p.site]>1?1.5:1),0)*Math.pow(1.15,Math.max(0,a.length-1))};
+const stock=()=>OBS.filter(p=>S.notes[p.id]===2).length+3*Object.keys(S.kata).length+S.fail;
+const workPay=n=>6+6*(1-Math.pow(.7,n));
+
+/* ============ 画面部品 ============ */
+const dlg=$('dlg'),queue=[];
+let tT;
+const toast=t=>{$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),3600)};
+function show(html,bind={}){
+  $('body').innerHTML=html;$('body').scrollTop=0;
+  for(const b of $('body').querySelectorAll('[data-a]'))b.onclick=()=>{const [f,...a]=b.dataset.a.split(':');(bind[f]||shared[f])(...a)};
+  if(!dlg.open)dlg.showModal();
+  const h=$('body').querySelector('h2');if(h){h.id='dh';h.tabIndex=-1;h.style.outline='none';h.focus()}
+  stop();
+}
+const shared={close:()=>dlg.close(),note:()=>notebook('note'),grow:()=>growth()};
+const closeBtn=(t='街に戻る')=>`<div class="row"><button class="go" data-a="close">${t}</button></div>`;
+dlg.addEventListener('close',()=>{hud();save();const f=queue.shift();if(f)setTimeout(f,60)});
+$('x').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+function nextHint(){
+  if(S.end)return '3年が終わった。「成長」で記録を振り返れる。';
+  const ks=Object.keys(KATA);
+  if(ks.some(k=>!S.kata[k]&&clear(k).length>1))return 'ノートの中に、同じ構造の気づきが2つある。見つけて結べ。';
+  const ready=SITES.filter(p=>S.kata[p.site]&&!S.sites[p.id]);
+  if(ready.length){const c=Math.min(...ready.map(p=>p.cost));
+    return S.cash<c?`型はある。だが実験の資金が足りない（最低${c}万円）。`:'手持ちの型で解ける現場が、街のどこかにある。丸い印を訪ねろ。'}
+  const un=OBS.filter(p=>S.notes[p.id]!==2);
+  if(!Object.keys(S.notes).length)return '赤いひし形が観察できる場所。近づいて調べろ。地面を押すと歩く。';
+  if(un.length){const c={};un.forEach(p=>c[area(p)]=(c[area(p)]||0)+1);const a=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return `まだ読めていない出来事が一番多いのは「${a[0]}」。残り${a[1]}か所。`}
+  return solved().length===SITES.length?'すべての現場が回っている。自宅で時間を進めろ。':'残った現場を回れ。';
+}
+function hud(){
+  const y=2026+Math.floor((S.month+3)/12),m=(S.month+3)%12+1;
+  $('date').innerHTML=S.end?'<b>3年後</b>':`<b>${y}年${m}月</b>`;
+  $('hands').innerHTML=S.end?'':'残り'+[1,2].map(i=>`<i class="${S.hand>=i?'on':''}"></i>`).join('');
+  $('hands').setAttribute('aria-label','今月の残り '+S.hand+'手');
+  $('cash').textContent=yen(S.cash);const w=solved().filter(wait).length;$('inc').textContent='月'+yen(income())+(w&&!S.end?`（仕込み中${w}）`:'');
+  $('hintT').textContent=nextHint();
+}
+
+/* ============ 時間 ============ */
+function spend(kind){
+  S.cnt[kind]++;S.hand--;
+  if(S.hand<1)nextMonth();
+  save();hud();
+}
+function nextMonth(){
+  S.month++;S.hand=2;S.cash+=5+income();S.hist.push([Math.round(income()*10)/10,stock()]);
+  const m=(S.month+3)%12+1;
+  if(S.month>=END){S.end=1;queue.push(ending);return}
+  toast(`${m}月になった。給料の残り5万円${income()?`と仕組み収入${yen(income())}`:''}が入った`);
+  const n=S.hist.length-1;
+  if(n>=4&&S.month-S.diag>=6&&S.hist[n][0]===S.hist[n-4][0]&&solved().length<SITES.length){S.diag=S.month;const d=S.hist[n][1]-S.hist[n-4][1];queue.push(()=>diagnose(d))}
+}
+function diagnose(d){
+  show(d>=4?`<h2>この4か月、成果は横ばいだ</h2><p>ただし、蓄積は<b>${d}</b>増えた。</p>${charts()}<div class="box"><b>これは潜伏。</b>成果が出ていないのではなく、まだ計上されていない。続ける根拠は気合ではなく、増えているこの数字だ。</div>${closeBtn('続ける')}`
+  :`<h2>この4か月、成果は横ばいだ</h2><p>蓄積も<b>${d}</b>しか増えていない。</p>${charts()}<div class="box"><b>これは停滞。</b>「今は耐える時期だ」という説明は成り立たない。積み上がっていないからだ。同じ場所で同じことを続けるほど、差は開く。まだ見ていない地区へ行け。</div>${closeBtn('動く')}`);
+}
+
+/* ============ 調べる ============ */
+function open(p){
+  if(p.home)return home();
+  if(p.k)return observe(p);
+  site(p);
+}
+function observe(p){
+  const st=S.notes[p.id];
+  if(st===2)return show(`<h2>${p.n}</h2><p>${p.t}</p><div class="box"><b>読み取った構造</b><br>${p.o[0]}。</div><p class="sub">同じものを見ても、もう新しい学びはない。</p>${closeBtn()}`);
+  if(S.end)return show(`<h2>${p.n}</h2><p>${p.t}</p>${closeBtn()}`);
+  const o=p.o.map((t,i)=>[t,i]).sort(()=>Math.random()-.5);
+  show(`<h2>${p.n}</h2><p>${p.t}</p>${st?`<div class="box"><b>前回の見落とし</b><br>${p.h}</div>`:''}<h3>ここで本当に起きていることは？</h3><div class="opts">${o.map(([t,i])=>`<button data-a="pick:${i}">${t}</button>`).join('')}</div><p class="sub">一手使う</p>`,{pick:i=>{
+    if(+i===0){
+      S.notes[p.id]=2;let deep='';
+      if(S.kata[p.k]===1&&clear(p.k).length===3){S.kata[p.k]=2;deep=`<div class="box"><b>型「${KATA[p.k].n}」が深まった。</b>3つ目の例だ。この型で動く現場の収入が1.5倍になる。</div>`}
+      spend('obs');
+      show(`<h2>構造を読んだ</h2><p>${p.o[0]}。</p><div class="box"><b>ノートに記録</b><br>${p.s}</div>${deep}<p class="sub">別の場所に、姿の違う同じ構造がある。</p><div class="row"><button class="go" data-a="close">街に戻る</button><button data-a="note">ノートを開く</button></div>`);
+    }else{
+      S.notes[p.id]=1;spend('miss');
+      show(`<h2>表面で止まった</h2><p>それは人柄、運、量の話だ。再現できる学びにならない。</p><div class="box"><b>手がかり</b><br>${p.h}</div><p class="sub">もう一度調べることができる。</p>${closeBtn()}`);
+    }}});
+}
+function site(p){
+  const isD=p.id==='deal',done=S.sites[p.id];
+  const extra=isD&&!S.end?dealer():'';
+  const bind={work:doWork,buy:buy,try:k=>attempt(p,k)};
+  if(done||S.end)return show(`<h2>${p.n}</h2><p>${done?p.win:p.t}</p>${done?wait(p)?`<div class="box">効果が数字に出るまで、あと${wait(p)}か月。</div>`:`<div class="box">あなたがいなくても、月${yen(p.pay*(S.kata[p.site]>1?1.5:1))}を生み続けている。</div>`:''}${extra}${closeBtn()}`,bind);
+  const ks=Object.keys(S.kata);
+  show(`<h2>${p.n}</h2><p>${p.t}</p><h3>どの型を試す？</h3>${ks.length?`<p class="sub">一手と${p.cost}万円を使う。外すと${p.cost/2}万円が戻る。</p><div class="opts">${ks.map(k=>`<button data-a="try:${k}" ${S.cash<p.cost?'disabled':''}>${KATA[k].n}</button>`).join('')}</div>${S.cash<p.cost?`<p>資金が足りない。手元は${yen(S.cash)}。</p>`:''}`:'<p>まだ型がない。勘で口を出しても、当たった理由が残らない。街を観察し、ノートで2つの気づきを結べ。</p>'}${extra}${ks.length?'':closeBtn()}`,bind);
+}
+function attempt(p,k){
+  S.cash-=p.cost;
+  if(k===p.site){
+    S.sites[p.id]=S.month+1;spend('exp');
+    show(`<h2>現場が動いた</h2><p>${p.win}</p><div class="box"><span class="big">4か月後から 月${yen(p.pay*(S.kata[k]>1?1.5:1))}</span><br>現場は今日変わった。だが数字に出るのは4か月後だ。入り始めれば、あなたの手を使わずに毎月続く。</div>${solved().length>1?'<p class="sub">一つの現場で得た学びは他の現場にも効く。数字に出るたび、全体が15%伸びる。</p>':''}${closeBtn()}`);
+  }else{
+    S.cash+=p.cost/2;S.fail++;spend('exp');
+    show(`<h2>効かなかった</h2><p>「${KATA[k].n}」は、この現場の問題ではなかった。</p><div class="box"><b>失敗から分かったこと</b><br>${p.h}</div><p class="sub">仮説が一つ消えた。これも蓄積に数える。</p>${closeBtn()}`);
+  }
+}
+const dealer=()=>`<h3>ここで働く</h3><p>今月の残業代は約${workPay(S.work+1).toFixed(1)}万円。前回より+${(workPay(S.work+1)-workPay(S.work)).toFixed(1)}万円。</p><div class="opts"><button data-a="work">働く（一手使う）</button></div>${VEH[S.veh+1]?`<h3>乗り物</h3><p>次は${VEH[S.veh+1][0]}。${yen(VEH[S.veh+1][1])}。街を速く回れる。</p><div class="opts"><button data-a="buy" ${S.cash<VEH[S.veh+1][1]?'disabled':''}>買う</button></div>`:''}`;
+function doWork(){
+  S.work++;const g=workPay(S.work);S.cash+=g;spend('work');
+  show(`<h2>${g.toFixed(1)}万円を得た</h2><p>${S.work<3?'客の動き、店の流れ。初めのうちは働くほど覚える。':S.work<6?`${S.work}回目。伸び幅は前回より小さい。体は慣れ、学びは減っている。`:'もう、ほとんど伸びない。何回働いても上限は12万円だ。これは努力の不足ではなく、時間を売る構造の天井だ。'}</p><div class="box">実験の資金として使うなら、意味がある。それ以上は現場への埋没だ。</div>${closeBtn()}`);
+}
+function buy(){S.veh++;S.cash-=VEH[S.veh][1];toast(VEH[S.veh][0]+'を手に入れた');dlg.close()}
+function home(){
+  if(S.end)return ending();
+  show(`<h2>自宅アパート</h2><p>何もしなければ、月だけが進む。</p><div class="opts"><button data-a="rest">今月を終える</button>${solved().length===SITES.length?'<button data-a="skip">3年目の終わりまで進める</button>':''}</div>`,{
+    rest:()=>{S.cnt.rest+=S.hand;nextMonth();dlg.close()},
+    skip:()=>{while(!S.end){S.cnt.rest+=S.hand;nextMonth()}queue.length=0;queue.push(ending);dlg.close()}});
+}
+
+/* ============ ノート ============ */
+let sel=[];
+function notebook(tab='note'){
+  const tabs=[['note','気づき'],['kata','型'],['log','現実ログ']].map(([k,n])=>`<button data-a="tab:${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  let h='';const bind={tab:t=>{sel=[];notebook(t)}};
+  if(tab==='note'){
+    const loose=OBS.filter(p=>S.notes[p.id]===2&&!S.kata[p.k]);
+    const sh=OBS.filter(p=>S.notes[p.id]===1);
+    h=(loose.length?`<p>同じ構造だと思う気づきを2つ選ぶ。当たれば「型」になる。外すと一手失う。</p>${loose.map(p=>`<button class="note" data-a="sel:${p.id}" aria-pressed="${sel.includes(p.id)}">${p.s}<br><span class="sub">${p.n}</span></button>`).join('')}<div class="row"><button class="go" data-a="link" ${sel.length===2&&!S.end?'':'disabled'}>同じ構造だ</button></div>`:'<p>まだ結べる気づきがない。街の出来事を観察すると、ここにたまる。</p>')
+     +(sh.length?`<h3>表面で止まった観察</h3><p>${sh.map(p=>p.n).join('、')}</p>`:'');
+    bind.sel=id=>{sel=sel.includes(id)?sel.filter(i=>i!==id):[...sel,id].slice(-2);const t=$('body').scrollTop;notebook('note');$('body').scrollTop=t};
+    bind.link=link;
+  }else if(tab==='kata'){
+    const ks=Object.keys(S.kata);
+    h=ks.length?ks.map(k=>`<div class="box"><b>${KATA[k].n}</b>${S.kata[k]>1?'（深まった）':''}<br>${KATA[k].p}<br><span class="sub">見つけた場所：${clear(k).map(p=>p.n).join('、')}</span></div>`).join(''):'<p>型はまだない。離れた場所の気づきを2つ結ぶと生まれる。全部で8つ。</p>';
+  }else{
+    h=`<p>ゲームの中の学びは練習にすぎない。現実で見た出来事を、同じ手順で書く。</p><label for="lt">見た事実と、その裏の構造</label><textarea id="lt" rows="3" maxlength="600" placeholder="例：展示車を1台減らした週、客の滞在が長くなった">${esc(S.draft)}</textarea><label for="lk">近い型</label><select id="lk"><option value="">まだ分からない</option>${Object.keys(S.kata).map(k=>`<option value="${k}">${KATA[k].n}</option>`).join('')}</select><div class="row"><button class="go" data-a="add">記録する</button>${S.logs.length?'<button data-a="copy">全部コピー</button>':''}</div>${S.logs.map((l,i)=>`<div class="box"><span class="sub">${esc(l.d)}${KATA[l.k]?'　'+KATA[l.k].n:''}</span><br>${esc(l.t)}<br><button data-a="del:${i}" aria-label="この記録を消す">消す</button></div>`).join('')}<p class="sub">この端末のブラウザにだけ保存される。残したい記録はコピーしておくこと。</p>`;
+    bind.add=()=>{const t=$('lt').value.trim();if(!t)return $('lt').focus();const d=new Date();S.logs.unshift({t,k:$('lk').value,d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`});S.draft='';save();notebook('log')};
+    bind.del=i=>{const l=S.logs.splice(+i,1)[0];S.draft=S.draft||l.t;save();notebook('log');toast('消した。文は入力欄に戻してある')};
+    bind.copy=async()=>{const t=S.logs.map(l=>`${l.d}【${KATA[l.k]?KATA[l.k].n:'型は未定'}】${l.t}`).join('\n');try{await navigator.clipboard.writeText(t);toast('コピーした')}catch(e){$('lt').value=t;$('lt').select();toast('入力欄に出した。手動でコピーしてほしい')}};
+  }
+  show(`<h2>ノート</h2><div class="tabs">${tabs}</div>${h}`,bind);
+  if(tab==='log')$('lt').oninput=e=>{S.draft=e.target.value;save()};
+}
+function link(){
+  const [a,b]=sel.map(i=>P[i]);sel=[];
+  if(a.k===b.k){
+    const k=a.k;S.kata[k]=clear(k).length>2?2:1;save();
+    show(`<h2>型「${KATA[k].n}」</h2><p>${a.n}と、${b.n}。姿はまるで違うのに、同じ構造だった。</p><div class="box"><b>${KATA[k].p}</b></div><p>この型で解ける現場が、街のどこかにある。</p><div class="row"><button class="go" data-a="close">街に戻る</button><button data-a="note">ノートに戻る</button></div>`);
+  }else{
+    S.fail++;spend('miss');
+    show(`<h2>同じ構造ではない</h2><div class="box">${a.o[0]}。<br><br>${b.o[0]}。</div><p>並べると、効いている原因が違う。似た題材ではなく、似た因果を探せ。</p>${closeBtn()}`);
+  }
+}
+
+/* ============ 成長 ============ */
+function charts(){
+  const one=(i,label,col,unit)=>{
+    const d=S.hist.map(h=>h[i]),mx=Math.max(i?10:20,...d),X=m=>8+m/END*262,Y=v=>92-v/mx*62,n=d.length-1;
+    const pts=d.map((v,m)=>`${X(m).toFixed(1)},${Y(v).toFixed(1)}`);
+    return `<svg viewBox="0 0 340 116" role="img" aria-label="${label} 現在${Math.round(d[n])}${unit}"><text x="8" y="16" style="fill:#12383a;font-weight:700">${label}</text><path d="M8 92H270" stroke="#b9c7be"/><path d="M8,92 L${pts.join(' L')} L${X(n)},92Z" fill="${col}" opacity=".18"/><path d="M${pts.join(' L')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(n)}" cy="${Y(d[n])}" r="5" fill="${col}"/><text x="${X(n)+9}" y="${Y(d[n])+5}" style="fill:#12383a;font-weight:700">${Math.round(d[n])}${unit}</text>${[0,12,24,36].map(m=>`<text x="${X(m)}" y="110" text-anchor="${m?'middle':'start'}">${m?m/12+'年':'開始'}</text>`).join('')}</svg>`};
+  return one(0,'成果（毎月の仕組み収入）','#d9432f','万円')+one(1,'蓄積（気づき1、型3、失敗1）','#1d7f8c','');
+}
+function growth(){
+  if(S.end)return ending();
+  show(`<h2>成長</h2><p>成果だけを見ると、伸びない時期の意味を読み違える。必ず2つを並べて見る。</p>${charts()}<div class="box"><b>潜伏</b>　成果は横ばい、蓄積は増加。続けてよい。<br><b>停滞</b>　成果も蓄積も横ばい。やり方か場所を変える。</div><p>観察 ${OBS.filter(p=>S.notes[p.id]===2).length} / 24　　型 ${Object.keys(S.kata).length} / 8　　現場 ${solved().length} / 8</p><div class="row"><button class="go" data-a="close">街に戻る</button></div>`);
+}
+function ending(){
+  const inc=income(),c=S.cnt,tot=Object.values(c).reduce((a,b)=>a+b,0)||1,first=S.hist.findIndex(h=>h[0]>0),need=1e6/180;
+  const bars=[['観察',c.obs],['現場で実験',c.exp],['働く',c.work],['読み違い',c.miss],['何もしない',c.rest]];
+  const at=first>0?S.hist[first-1][1]:0;
+  const verdict=first<0?`3年間、仕組み収入はゼロだった。蓄積は${stock()}。${stock()<8?'観察の数が足りない。成果が出なかったのではなく、出る条件を作っていない。':'気づきはある。だが現場で試していない。使わない学びは、成果に変わらない。'}`
+   :`最初の${first}か月、成果はゼロだった。その間に蓄積は${at}まで増えていた。最初の収入を生んだのは、その月の頑張りではない。何か月も前に積んだ観察と実験だ。`;
+  const k=Object.keys(S.kata).find(k=>!S.sites[SITES.find(p=>p.site===k).id])||Object.keys(S.kata).pop()||'neck';
+  const pick=k=>KATA[k].real;
+  show(`<h2>3年が終わった</h2><p class="big">仕組み収入 月${yen(inc)}</p><p>手元の現金は${yen(S.cash)}。型は8つのうち${Object.keys(S.kata).length}、現場は8つのうち${solved().length}。</p>${charts()}<div class="box">${verdict}${solved().some(wait)?'<br>数字に出る前の現場も残っている。着手が4か月早ければ、結果に入っていた。':''}</div>
+  <h3>あなたの手の使い道</h3>${bars.map(([n,v])=>`<div class="bar"><span>${n}</span><i style="width:${v/tot*100}%"></i><b>${v}手</b></div>`).join('')}${c.work/tot>.35?'<p>3分の1を超える手を、上限12万円の労働に使った。資金づくりを超えた分は、埋没だ。</p>':''}
+  <h3>100億円から見た現在地</h3><p>この先15年で100億円に届くには、運用益を除いて平均で月${yen(need)}が要る。${inc>0?`今の仕組みの約${Math.round(need/inc).toLocaleString()}倍だ。現場を1つずつ増やす足し算では届かない。次に要るのは、一つの型を何百か所にも同時に使う設計だ。`:'倍率を計算する土台が、まだない。最初の一つを作ることが先だ。'}</p>
+  <h3>明日、現実で試す一手</h3><select id="rk" aria-label="試す型">${Object.keys(KATA).filter(x=>S.kata[x]||x===k).map(x=>`<option value="${x}" ${x===k?'selected':''}>${KATA[x].n}</option>`).join('')}</select><div class="box" id="rt">${pick(k)}</div>
+  <p>ゲームを2周しても、現実の蓄積は増えない。1件でいい。現場で見て、書け。</p>
+  <div class="row"><button class="go" data-a="log">現実ログを書く</button><button data-a="re">もう一度3年をやる</button></div>`,{log:()=>notebook('log'),re:()=>restart()});
+  $('rk').onchange=e=>$('rt').textContent=pick(e.target.value);
+}
+function restart(){
+  show(`<h2>最初からやり直す？</h2><p>街での進行は消える。現実ログは残る。</p><div class="row"><button class="go" data-a="yes">やり直す</button><button data-a="close">やめる</button></div>`,{yes:()=>{const l=S.logs,d=S.draft;S=fresh();S.logs=l;S.draft=d;queue.length=0;begin();dlg.close()}});
+}
+
+/* ============ 地図 ============ */
+function mapView(){
+  show(`<h2>地図</h2><canvas id="map" width="1120" height="860" role="img" aria-label="街の地図"></canvas><p class="sub">赤：まだ読めていない出来事　緑の丸：困っている現場　灰：済み　青：あなた</p>${closeBtn()}`);
+  const c=$('map').getContext('2d'),k=.4;c.scale(k,k);ground(c,0,0,WW,HH,season());
+  for(const p of PL){if(p.home)continue;const done=p.k?S.notes[p.id]===2:S.sites[p.id];c.fillStyle='#fff';c.beginPath();c.arc(p.x,p.y-30,44,0,7);c.fill();c.fillStyle=done?'#8a9896':p.k?'#d9432f':'#14796b';c.beginPath();if(p.k){c.moveTo(p.x,p.y-66);c.lineTo(p.x+36,p.y-30);c.lineTo(p.x,p.y+6);c.lineTo(p.x-36,p.y-30)}else c.arc(p.x,p.y-30,32,0,7);c.fill()}
+  c.font='900 96px "Zen Maru Gothic",sans-serif';c.textAlign='center';c.lineWidth=22;c.lineJoin='round';c.strokeStyle='#fffdf6';c.fillStyle='#12383a';
+  for(const [t,x,y] of [['山',1290,330],['工場街',700,775],['中心街',1290,775],['東の農地',2300,810],['海辺の丘',2300,1490],['港',600,1990]]){c.strokeText(t,x,y);c.fillText(t,x,y)}
+  c.fillStyle='#fff';c.beginPath();c.arc(S.x,S.y,54,0,7);c.fill();c.fillStyle='#1668c7';c.beginPath();c.arc(S.x,S.y,38,0,7);c.fill();
+}
+
+/* ============ 世界 ============ */
+const WW=2800,HH=2150,cv=$('cv'),g=cv.getContext('2d');
+let W=0,H=0,Z=1,dpr=1;
+const HR=[[620,300,2560],[1150,120,2680],[1640,280,2680]],VR=[420,1000,1560,2250];
+const rx=y=>1900+60*Math.sin(y/230),coast=x=>1800+28*Math.sin(x/170)+(x>1000&&x<2700?-20:0);
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const PAL=[ // 春 夏 秋 冬
+ {g:'#a9cf7c',g2:'#8fbc68',hill:'#7fae62',hill2:'#6b9c57',tree:['#5f9a4c','#79b05a','#f0a9bd'],field:'#c4b06a',fl:'#f4b8c8'},
+ {g:'#8ec566',g2:'#72b053',hill:'#5d9b4c',hill2:'#4b8843',tree:['#3f8443','#58994a','#4a8f4d'],field:'#b7bf58',fl:'#ffffff'},
+ {g:'#c9c274',g2:'#b5ab5f',hill:'#b98a48',hill2:'#a5733c',tree:['#d0672f','#e09a3a','#b8452f'],field:'#e0b64c',fl:'#dd7b34'},
+ {g:'#e6ecea',g2:'#d3dedd',hill:'#cbd9da',hill2:'#b7cacd',tree:['#6d9186','#dfe9e8','#8eaaa3'],field:'#d8d9cc',fl:'#ffffff'}];
+const season=()=>Math.floor(((S.month+1)%12)/3); // 4,5月=春 6-8=夏 9-11=秋 12-2=冬 3月=春
+const box=p=>{const w=(p.w||p.cw)/2;return p.w?[p.x-w,p.y-72,p.x+w,p.y]:[p.x-w,p.y-22,p.x+w,p.y]};
+const BOX=PL.map(box);
+function blocked(x,y){
+  if(x<50||x>WW-50||y<110)return true;
+  const pier=x>868&&x<932&&y<1990,quay=x>380&&x<1000&&y<1838;
+  if(y>coast(x)-10&&!pier&&!quay)return true;
+  if(Math.abs(x-rx(y))<52&&!HR.some(r=>Math.abs(y-r[0])<30))return true;
+  return BOX.some(b=>x>b[0]-12&&x<b[2]+12&&y>b[1]&&y<b[3]+8);
+}
+// 木: 道・川・建物を避けて配置
+const TREES=[];
+for(let i=0;i<900&&TREES.length<330;i++){
+  const north=i<560,x=60+rnd()*2680,y=north?110+rnd()*440:640+rnd()*1130;
+  if(!north&&x>1000&&x<1560)continue;
+  if(!north&&x<1000&&rnd()<.6)continue;
+  if(y>coast(x)-50||(x>360&&x<1020&&y>1650)||Math.abs(x-rx(y))<85)continue;
+  if(HR.some(r=>Math.abs(y-r[0]-8)<58)||(y>600&&VR.some(v=>Math.abs(x-v)<62)))continue;
+  if(y<640&&(Math.abs(x-960)<70||Math.abs(x-1640)<75))continue;
+  if(x>1975&&x<2215&&y>660&&y<1100)continue;
+  if(BOX.some(b=>x>b[0]-55&&x<b[2]+55&&y>b[1]-60&&y<b[3]+85))continue;
+  if(TREES.some(t=>Math.abs(t.x-x)<34&&Math.abs(t.y-y)<24))continue;
+  TREES.push({x,y,s:.8+rnd()*.5,c:Math.floor(rnd()*3),pine:y<400&&rnd()<.6});
+}
+const TUFT=Array.from({length:420},()=>[rnd()*WW,120+rnd()*1650,rnd()]);
+const rr=(c,x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+const el=(c,x,y,a,b,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()};
+const po=(c,f,...p)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()};
+function ground(c,x0,y0,w,h,se,t=0){
+  const q=PAL[se];c.fillStyle=q.g;c.fillRect(x0,y0,w,h);
+  if(y0<560){ // 山
+    c.fillStyle=q.hill;c.beginPath();c.moveTo(0,0);c.lineTo(0,430);for(let x=0;x<=WW;x+=70)c.lineTo(x,470+40*Math.sin(x/210)+18*Math.sin(x/83));c.lineTo(WW,0);c.fill();
+    c.fillStyle=q.hill2;c.beginPath();c.moveTo(0,0);for(let x=0;x<=WW;x+=70)c.lineTo(x,250+70*Math.sin(x/260+1)+20*Math.sin(x/90));c.lineTo(WW,0);c.fill();
+    el(c,1700,235,190,85,q.hill);
+  }
+  // 地区の地面
+  rr(c,1020,665,520,450,24,'#e9dfc8');rr(c,1020,1185,520,425,24,'#eadcc6');
+  rr(c,450,905,520,210,18,'#cdcdc2');rr(c,450,1470,520,140,18,'#d6cfbd');rr(c,1610,1100,190,30,10,'#e5d9bd');
+  for(let i=0;i<9;i++){rr(c,2300,690+i*36,360,22,8,q.field)}
+  for(let i=0;i<7;i++)rr(c,1985,690+i*62,225,38,12,q.g2);
+  rr(c,2320,1375,240,60,20,q.g2);
+  for(const [x,y,s] of TUFT){if(x<x0-9||x>x0+w||y<y0||y>y0+h)continue;if((x>1000&&x<1560&&y>640)||(x>420&&x<1000&&y>890))continue;c.fillStyle=s<.18?q.fl:q.g2;if(s<.18){c.beginPath();c.arc(x,y,2.6,0,7);c.fill()}else{c.beginPath();c.moveTo(x-5,y);c.lineTo(x-3,y-7);c.lineTo(x,y-1);c.lineTo(x+4,y-8);c.lineTo(x+5,y);c.fill()}}
+  // 川
+  const riv=(dx,f,lw)=>{c.strokeStyle=f;c.lineWidth=lw;c.lineCap='butt';c.beginPath();for(let y=0;y<=1840;y+=30)c.lineTo(rx(y)+dx,y);c.stroke()};
+  riv(0,se===3?'#f4f8f8':'#d9cf9d',108);riv(0,'#3c9fae',88);riv(-14,'#5cb7c0',26);
+  // 海
+  const sh=(o,f)=>{c.fillStyle=f;c.beginPath();c.moveTo(0,HH+400);for(let x=0;x<=WW;x+=35)c.lineTo(x,coast(x)+o+(o?4*Math.sin(t*1.2+x/60):0));c.lineTo(WW,HH+400);c.fill()};
+  if(y0+h>1700){sh(-34,'#efdfb0');sh(2,'#fbfdf8');sh(10,'#58b9bd');sh(70,'#36a0ad');sh(170,'#1d7f8c');
+    c.strokeStyle='#ffffff55';c.lineWidth=3;c.lineCap='round';for(let i=0;i<34;i++){const x=(i*317+t*9)%WW,y=1930+(i*71)%230;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+14,y-6,x+28,y);c.stroke()}
+    rr(c,380,1668,620,176,8,'#98a39f');rr(c,380,1668,620,160,8,'#cfd1c6');
+    rr(c,866,1800,68,204,4,'#7d5a3c');rr(c,866,1800,68,194,4,'#b98a5a');c.strokeStyle='#8f673f';c.lineWidth=2;for(let y=1814;y<1990;y+=16){c.beginPath();c.moveTo(866,y);c.lineTo(934,y);c.stroke()}
+    el(c,230,1790,110,48,'#8d8f7d');el(c,230,1780,102,42,'#b7b59c')}
+  // 道
+  c.lineCap='round';c.lineJoin='round';
+  const path=(f,lw)=>{c.strokeStyle=f;c.lineWidth=lw;c.beginPath();c.moveTo(960,620);c.quadraticCurveTo(1010,500,900,390);c.moveTo(1560,620);c.bezierCurveTo(1520,480,1760,440,1700,290);c.stroke()};
+  path('#c8ad78',34);path('#dcc592',26);
+  const roads=(f,lw)=>{c.strokeStyle=f;c.lineWidth=lw;c.beginPath();for(const [y,a,b] of HR){c.moveTo(a,y);c.lineTo(b,y)}for(const x of VR){c.moveTo(x,620);c.lineTo(x,1640)}c.stroke()};
+  roads('#f3efe2',74);roads('#74807f',50);
+  c.setLineDash([18,16]);c.lineCap='butt';roads('#e9e6d8',2.5);c.setLineDash([]);
+  for(const x of VR)for(const [y] of HR){c.fillStyle='#74807f';c.fillRect(x-25,y-25,50,50);if(y===1150&&x!==420){c.fillStyle='#f3efe2';for(let i=0;i<4;i++){c.fillRect(x-20+i*11,y-42,6,14);c.fillRect(x-20+i*11,y+28,6,14)}}}
+  for(const [y] of HR){const x=rx(y);rr(c,x-70,y-38,140,9,3,'#d06a4b');rr(c,x-70,y+30,140,9,3,'#b9553a')}
+}
+/* ---- 立体物 ---- */
+function person(c,x,y,o={}){ // o: coat hair walk face
+  const w=Math.sin((o.walk||0)*11)*(o.walk?5:0);
+  el(c,x+4,y,12,5,'#1b3a3c44');
+  c.strokeStyle=o.leg||'#2c3440';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(x-4,y-12);c.lineTo(x-4,y-2+Math.min(0,w));c.moveTo(x+4,y-12);c.lineTo(x+4,y-2-Math.max(0,w));c.stroke();
+  rr(c,x-9,y-29,18,19,6,o.coat||'#3b7ea1');rr(c,x-9,y-29,6,19,5,'#ffffff30');
+  if(o.tie&&o.face!=='u'){po(c,'#fff',x-4,y-29,x+4,y-29,x,y-19);po(c,'#d9432f',x-1.6,y-28,x+1.6,y-28,x+2,y-20,x,y-17,x-2,y-20)}
+  c.strokeStyle=o.coat||'#3b7ea1';c.lineWidth=5;c.beginPath();c.moveTo(x-9,y-25);c.lineTo(x-11,y-15+w*.6);c.moveTo(x+9,y-25);c.lineTo(x+11,y-15-w*.6);c.stroke();
+  el(c,x,y-37,9.5,10,'#f2c8a0');
+  c.fillStyle=o.hair||'#2a2320';c.beginPath();
+  if(o.face==='u'){c.arc(x,y-38,10.5,0,7)}else{c.arc(x,y-39,10.5,Math.PI*.98,Math.PI*2.02);c.quadraticCurveTo(x+4,y-41,x-3,y-41);c.quadraticCurveTo(x-8,y-41,x-10.5,y-37)}c.fill();
+  if(o.face!=='u'){const d=o.face==='l'?-3:o.face==='r'?3:0;c.fillStyle='#2a2320';c.beginPath();c.arc(x-3.4+d,y-36,1.4,0,7);c.arc(x+3.4+d,y-36,1.4,0,7);c.fill()}
+}
+function car(c,x,y,a,col,big){
+  c.save();c.translate(x+5,y+6);c.rotate(a);rr(c,-29,-14,58,28,10,'#1b3a3c55');c.restore();
+  c.save();c.translate(x,y);c.rotate(a);
+  for(const [i,j] of [[-20,-15],[12,-15],[-20,10],[12,10]])rr(c,i,j,10,5,2,'#22282b');
+  rr(c,-29,-13,58,26,big?12:8,col);rr(c,-29,-13,58,8,8,'#ffffff40');
+  rr(c,-15,-10,27,20,6,'#23404a');rr(c,-9,-9,14,18,4,col);
+  rr(c,24,-11,5,6,2,'#fff3c0');rr(c,24,5,5,6,2,'#fff3c0');rr(c,-29,-11,4,6,2,'#c02a20');rr(c,-29,5,4,6,2,'#c02a20');
+  if(big){c.fillStyle='#ffffff';c.fillRect(-27,-2.5,12,5);c.fillRect(13,-2.5,13,5)}
+  c.restore();
+}
+function tree(c,t,q,se){
+  const {x,y,s}=t;el(c,x+9,y,20*s,8*s,'#1b3a3c33');rr(c,x-4*s,y-18*s,8*s,18*s,2,'#6d4e37');
+  if(t.pine){const f=se===3?'#5f857b':['#4d8152','#37703f','#4f7a48'][se];for(let i=0;i<3;i++){const b=y-(12+i*16)*s,w=(23-i*5)*s;po(c,f,x-w,b,x,b-28*s,x+w,b);po(c,'#ffffff26',x-w,b,x,b-28*s,x-w*.2,b);if(se===3)po(c,'#f7fbfb',x-w*.45,b-16*s,x,b-28*s,x+w*.45,b-16*s,x,b-12*s)}}
+  else{const f=q.tree[t.c];el(c,x,y-31*s,21*s,19*s,f);el(c,x-10*s,y-24*s,13*s,11*s,f);el(c,x+11*s,y-24*s,13*s,11*s,f);el(c,x-6*s,y-38*s,10*s,7*s,'#ffffff3a');el(c,x+8*s,y-20*s,11*s,6*s,'#12383a22')}
+}
+function building(c,p,se){
+  const x=p.x-p.w/2,y=p.y,w=p.w,h=54,q=p.flat?26:44,top=y-h;
+  po(c,'#1b3a3c33',x+w,y-h+8,x+w+26,y-h+30,x+w+26,y+8,x+16,y+8,x,y);
+  rr(c,x,top,w,h,3,p.wall);c.fillStyle='#12383a18';c.fillRect(x,top,w,9);c.fillStyle='#12383a22';c.fillRect(x,y-5,w,5);
+  if(p.flat){rr(c,x-4,top-q,w+8,q+4,4,p.roof);rr(c,x+3,top-q+5,w-6,q-9,3,'#ffffff24');if(!p.glass){rr(c,x+w-42,top-q-8,24,20,3,'#8f9b9a');rr(c,x+w-42,top-q-8,24,6,3,'#c4cccb')}}
+  else{po(c,p.roof,x-8,top+3,x+9,top-q,x+w-9,top-q,x+w+8,top+3);po(c,'#ffffff24',x-8,top+3,x+9,top-q,x+w*.4,top-q,x+w*.36,top+3);c.strokeStyle='#12383a33';c.lineWidth=1.5;for(let i=1;i<4;i++){const yy=top-q+i*q/4;c.beginPath();c.moveTo(x+9-i*4,yy);c.lineTo(x+w-9+i*4,yy);c.stroke()}}
+  if(se===3)rr(c,x+(p.flat?0:8),top-q-3,w-(p.flat?0:16),12,6,'#f8fbfb');
+  if(p.glass){
+    rr(c,x+8,top+7,w-16,h-9,3,'#7fc0cb');po(c,'#ffffff55',x+20,y-3,x+58,top+7,x+84,top+7,x+46,y-3);
+    car(c,x+64,y-17,0,'#d9432f',1);car(c,x+w-64,y-17,Math.PI,'#f4f4ee');
+    rr(c,p.x-20,top+9,40,h-9,2,'#dff1f2');c.strokeStyle='#24474f';c.lineWidth=2;c.strokeRect(p.x-20,top+9,20,h-10);c.strokeRect(p.x,top+9,20,h-10);
+  }else{
+    rr(c,p.x-11,y-33,22,33,3,'#5c4033');rr(c,p.x-8,y-29,16,12,2,'#f8dc93');el(c,p.x+6,y-13,1.6,1.6,'#f4e3b4');
+    for(const s of [-1,1])for(let i=0;i<(w>150?2:1);i++){const xx=p.x+s*(w*.3+i*0)+(w>150?s*(i*32-16):0);rr(c,xx-12,y-36,24,20,2,'#fffdf6');rr(c,xx-10,y-34,20,16,1,'#f8dc93');c.fillStyle='#fffdf6';c.fillRect(xx-1,y-34,2,16)}
+  }
+  if(p.aw){const n=Math.round(w/14),s=(w-8)/n;for(let i=0;i<n;i++){c.fillStyle=i%2?'#fffdf6':p.aw;c.beginPath();c.moveTo(x+4+i*s,top+2);c.lineTo(x+4+(i+1)*s,top+2);c.lineTo(x+4+(i+1)*s,top+14);c.arc(x+4+(i+.5)*s,top+14,s/2,0,Math.PI);c.fill()}}
+  if(p.home){rr(c,x+8,top-14,30,12,2,'#fffdf6')}
+}
+const PROP={
+ crane(c,p,t,se){const x=p.x,y=p.y,a=Math.sin(t*.5)*24;po(c,'#1b3a3c33',x+30,y,x+90,y-10,x+90,y+4,x+20,y+8);
+  c.strokeStyle='#c4502f';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(x-30,y);c.lineTo(x-16,y-110);c.moveTo(x+30,y);c.lineTo(x+16,y-110);c.moveTo(x-24,y-48);c.lineTo(x+24,y-48);c.moveTo(x-100,y-124);c.lineTo(x+70,y-112);c.stroke();c.lineWidth=4;c.beginPath();c.moveTo(x,y-150);c.lineTo(x-96,y-124);c.moveTo(x,y-150);c.lineTo(x+66,y-112);c.moveTo(x,y-150);c.lineTo(x,y-116);c.stroke();rr(c,x-18,y-122,36,24,4,'#e77a45');rr(c,x-12,y-117,14,11,2,'#cdebee');
+  c.strokeStyle='#38474a';c.lineWidth=2;c.beginPath();c.moveTo(x-80,y-122);c.lineTo(x-80,y-68+a);c.stroke();rr(c,x-100,y-68+a,40,22,2,'#2d7f94');
+  for(let i=0;i<6;i++){const X=x+90+(i%2)*72,Y=y-94+(i>>1)*38;car(c,X,Y,Math.PI,'#3d8f8a');rr(c,X-12,Y-13,42,26,3,['#f4efe0','#e8a33d','#f4efe0','#cfd8d2','#f4efe0','#e8a33d'][i]);rr(c,X-12,Y-13,42,7,3,'#ffffff55')}},
+ weir(c,p){const X=rx(845);rr(c,X-56,832,112,26,3,'#8f9b98');rr(c,X-56,832,112,9,3,'#c4cbc6');rr(c,X-12,826,24,36,3,'#c4502f');rr(c,X-4,862,8,26,3,'#e9f8f8');person(c,p.x-28,p.y+4,{coat:'#5d7f58',hair:'#8b8b85'})},
+ cedar(c,p,t,se){const x=p.x,y=p.y;el(c,x+26,y,64,18,'#1b3a3c33');po(c,'#6b4630',x-24,y,x-14,y-90,x+14,y-90,x+24,y);po(c,'#8f6243',x-24,y,x-14,y-90,x-4,y-90,x-8,y);const f=se===3?'#58807a':'#2f6b43';for(let i=0;i<5;i++){const w=78-i*13,b=y-54-i*30;po(c,f,x-w,b,x,b-54,x+w,b);po(c,'#ffffff20',x-w,b,x,b-54,x-w*.2,b)}
+  rr(c,x-26,y-38,52,6,3,'#f6efda');for(const i of [-14,2,16])po(c,'#fffdf6',x+i-4,y-33,x+i+4,y-33,x+i+1,y-21,x+i-1,y-21);
+  c.strokeStyle='#d9432f';c.lineCap='butt';c.lineWidth=8;const u=x+36,v=y+52;c.beginPath();c.moveTo(u-26,v);c.lineTo(u-22,v-52);c.moveTo(u+26,v);c.lineTo(u+22,v-52);c.moveTo(u-26,v-38);c.lineTo(u+26,v-38);c.stroke();rr(c,u-40,v-62,80,10,4,'#2c3440')},
+ orchard(c,p,t,se){for(let i=0;i<4;i++)for(let j=0;j<2;j++){const x=2025+i*48,y=p.y-120-j*62;el(c,x+5,y,12,5,'#1b3a3c30');rr(c,x-2,y-22,4,22,1,'#7a5a40');rr(c,x+8,y-28,3,28,1,'#c9ab78');el(c,x,y-28,12,11,PAL[se].tree[1])}person(c,p.x,p.y,{coat:'#c98033',hair:'#e0c88c'});rr(c,p.x+9,p.y-24,12,9,1,'#fffdf6')},
+ cons(c,p){const x=p.x-60,y=p.y;rr(c,x,y-84,120,84,4,'#7f6748');rr(c,x+10,y-76,100,66,4,'#5d4a35');for(let i=0;i<4;i++)rr(c,x+20+i*22,y-62+(i%2)*14,9,40,3,'#cfd3cc');for(let i=0;i<8;i++){po(c,i%2?'#fffdf6':'#e8a33d',x+i*15,y-16,x+15+i*15,y-16,x+15+i*15,y,x+i*15,y)}rr(c,x+82,y-52,34,24,2,'#fffdf6');c.fillStyle='#12383a';c.font='700 11px sans-serif';c.textAlign='center';c.fillText('41/60',x+99,y-36)},
+ vend(c,p){const x=p.x-17,y=p.y;po(c,'#1b3a3c33',x+34,y-40,x+48,y-26,x+48,y+5,x+8,y+5);rr(c,x,y-60,34,60,4,'#d9432f');rr(c,x+3,y-56,28,30,2,'#f6fbf7');for(let i=0;i<3;i++)for(let j=0;j<4;j++)rr(c,x+5+j*6.5,y-53+i*9,4.5,7,1,['#1d7f8c','#e8a33d','#3f6b57','#d9432f'][(i+j)%4]);rr(c,x+5,y-14,24,9,2,'#5d1d14');rr(c,x+24,y-24,5,6,1,'#f4e3b4')},
+ signal(c,p,t){const x=p.x,y=p.y;el(c,x+5,y,9,4,'#1b3a3c33');rr(c,x-3,y-78,6,78,2,'#6d7a7a');rr(c,x-36,y-90,46,17,8,'#2c3440');const k=Math.floor(t/3)%3;['#3dbb8c','#e8a33d','#e2503c'].forEach((f,i)=>el(c,x-27+i*14,y-81.5,5,5,i===k?f:'#55606a'))},
+ fisher(c,p,t){person(c,p.x,p.y,{coat:'#e8a33d',hair:'#dcdcd4'});c.strokeStyle='#4d3a30';c.lineWidth=2.5;c.beginPath();c.moveTo(p.x+10,p.y-16);c.lineTo(p.x+58,p.y-58);c.stroke();c.strokeStyle='#ffffffcc';c.lineWidth=1;c.beginPath();c.moveTo(p.x+58,p.y-58);c.lineTo(p.x+66,p.y+12+Math.sin(t*2)*3);c.stroke();el(c,p.x+66,p.y+14+Math.sin(t*2)*3,4,4,'#d9432f');rr(c,p.x-28,p.y-12,14,13,3,'#5cb7c0')},
+ batt(c,p){const x=p.x-60,y=p.y;rr(c,x,y-90,120,90,4,'#93b878');c.strokeStyle='#3f6b57';c.lineWidth=5;c.strokeRect(x,y-90,120,86);c.lineWidth=.8;c.strokeStyle='#3f6b5799';for(let i=1;i<12;i++){c.beginPath();c.moveTo(x+i*10,y-90);c.lineTo(x+i*10,y-4);c.moveTo(x,y-90+i*7.4);c.lineTo(x+120,y-90+i*7.4);c.stroke()}person(c,x+34,y-12,{coat:'#5f7276'});person(c,x+86,y-12,{coat:'#d9432f',hair:'#4a2f22'});c.strokeStyle='#c9995c';c.lineWidth=4;c.beginPath();c.moveTo(x+96,y-28);c.lineTo(x+108,y-54);c.stroke()},
+ stand(c,p){const x=p.x-34,y=p.y;po(c,'#1b3a3c33',x+68,y-40,x+84,y-26,x+84,y+5,x+8,y+5);rr(c,x,y-26,68,26,3,'#a87748');rr(c,x+4,y-56,4,34,1,'#7a5a40');rr(c,x+60,y-56,4,34,1,'#7a5a40');po(c,'#3f7d5c',x-8,y-50,x+4,y-70,x+64,y-70,x+76,y-50);for(let i=0;i<7;i++)el(c,x+9+i*8.4,y-27,5,5,['#d9432f','#6fa24a','#e98a30'][i%3]);rr(c,x+25,y-17,18,12,2,'#fffdf6')},
+ garden(c,p,t,se){for(let i=0;i<5;i++){const x=p.x-110+i*44+(i>2?16:0),y=p.y-14-(i%2)*12;el(c,x+6,y+5,17,6,'#1b3a3c2a');el(c,x,y-9,17,15,'#4f8a55');if(se<3)for(const [a,b] of [[-7,-13],[6,-15],[0,-5]])el(c,x+a,y+b,4.5,4.5,se===2?'#e8a33d':'#e4557a')}person(c,p.x+14,p.y+8,{coat:'#4d6e7a',hair:'#e0c88c'})},
+ light(c,p,t){const x=p.x,y=p.y;po(c,'#1b3a3c33',x+20,y-10,x+92,y+4,x+86,y+14,x,y+4);po(c,'#fffdf6',x-25,y,x-16,y-120,x+16,y-120,x+25,y);po(c,'#d9432f',x-22,y-36,x-19.6,y-68,x+19.6,y-68,x+22,y-36);po(c,'#d9432f',x-17.5,y-98,x-16,y-120,x+16,y-120,x+17.5,y-98);po(c,'#12383a1f',x+5,y,x+4,y-120,x+16,y-120,x+25,y);rr(c,x-21,y-126,42,7,2,'#2c3440');rr(c,x-12,y-146,24,21,3,'#fff0ae');rr(c,x-2,y-146,4,21,0,'#2c3440');po(c,'#d9432f',x-17,y-145,x,y-162,x+17,y-145);po(c,'#fff6c255',x+12,y-141,x+120,y-160,x+120,y-116,x+12,y-131);rr(c,x-8,y-24,16,24,6,'#5c4033')}
+};
+/* ---- 動くもの ---- */
+const NPC=Array.from({length:16},(_,i)=>{const h=HR[i%3],x=h[1]+rnd()*(h[2]-h[1]);return{x,y:h[0]+(i%2?-31:33),d:i%4<2?1:-1,s:26+rnd()*22,a:h[1],b:h[2],o:{coat:['#c4502f','#3f6b57','#e8a33d','#7d4d6e','#5d8fa8'][i%5],hair:['#2a2320','#5a3a26','#8b8b85'][i%3]}}});
+const CARS=Array.from({length:9},(_,i)=>{const h=HR[i%3],d=i%2?1:-1;return{x:h[1]+rnd()*(h[2]-h[1]),y:h[0]+d*12,d,s:95+rnd()*50,a:h[1],b:h[2],c:['#e5e2d3','#3d8f8a','#e8a33d','#5d7f8f'][i%4]}});
+const BITS=Array.from({length:46},()=>[Math.random(),Math.random(),Math.random()]);
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let keys={},target=null,hold=null,face='d',ang=0,walk=0,near=null,goal=null,last=0,stuck=0,cam=[1300,1250],playing=0;
+const stop=()=>{keys={};target=null;hold=null;goal=null;stuck=0};
+
+function step(dt){
+  let dx=0,dy=0;
+  if(keys.l)dx--;if(keys.r)dx++;if(keys.u)dy--;if(keys.d)dy++;
+  if(dx||dy){target=null;goal=null}
+  else{const q=hold&&performance.now()-hold.t>220?toWorld(hold.x,hold.y):target;if(q){dx=q[0]-S.x;dy=q[1]-S.y;if(Math.hypot(dx,dy)<9){dx=dy=0;target=null}}}
+  const l=Math.hypot(dx,dy);
+  if(l){
+    dx/=l;dy/=l;const v=VEH[S.veh][2]*dt,ox=S.x,oy=S.y;
+    const n=Math.ceil(v/8);
+    for(let i=0;i<n;i++){const a=dx*v/n,b=dy*v/n;
+      if(!blocked(S.x+a,S.y))S.x+=a;if(!blocked(S.x,S.y+b))S.y+=b}
+    if(Math.hypot(S.x-ox,S.y-oy)<v*.35){ // 角に当たったら横へ滑って回り込む
+      stuck+=dt;const s=stuck%2.4<1.2?1:-1,a=-dy*s*v,b=dx*s*v;if(target&&!blocked(S.x+a,S.y+b)){S.x+=a;S.y+=b}
+      if(stuck>4){target=null;goal=null;stuck=0}
+    }
+    face=Math.abs(dx)>Math.abs(dy)?(dx<0?'l':'r'):dy<0?'u':'d';
+    let da=Math.atan2(dy,dx)-ang;da=Math.atan2(Math.sin(da),Math.cos(da));ang+=da*Math.min(1,dt*12);walk+=dt;
+  }else walk=0;
+  let best=95;near=null;
+  for(const p of PL){const d=Math.hypot(S.x-p.x,(S.y-p.y-18));const e=p.w?Math.max(0,Math.abs(S.x-p.x)-p.w/2+20)+Math.abs(S.y-p.y-18):d;if(e<best&&(!near||e<best)){best=e;near=p}}
+  if(goal&&near===goal&&best<62){const p=goal;stop();open(p)}
+  const b=$('act'),t=near?(near.home?'自宅に入る':(near.site?'訪ねる：':'調べる：')+near.n):'';
+  if(b.textContent!==t)b.textContent=t;b.hidden=!near||dlg.open;
+}
+const toWorld=(x,y)=>[cam[0]+x/Z,cam[1]+y/Z];
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  const t=calm.matches?0:now/1000;
+  if(playing&&!dlg.open)step(dt);
+  const vw=W/Z,vh=H/Z,cx=playing?S.x-vw/2:1290-vw/2,cy=playing?S.y-vh/2-20:1230-vh/2;
+  const tx=vw>WW?(WW-vw)/2:Math.max(0,Math.min(WW-vw,cx)),ty=vh>HH?0:Math.max(0,Math.min(HH-vh,cy)),e=playing?Math.min(1,dt*7):1;
+  cam[0]+=(tx-cam[0])*e;cam[1]+=(ty-cam[1])*e;
+  const [x0,y0]=cam,se=season(),q=PAL[se];
+  g.setTransform(dpr*Z,0,0,dpr*Z,-x0*dpr*Z,-y0*dpr*Z);
+  ground(g,x0,y0,vw,vh,se,t);
+  const vis=(x,y,m=150)=>x>x0-m&&x<x0+vw+m&&y>y0-20&&y<y0+vh+230,L=[];
+  for(const a of TREES)if(vis(a.x,a.y,50))L.push([a.y,()=>{const f=playing&&S.y<a.y&&S.y>a.y-62*a.s&&Math.abs(S.x-a.x)<28;g.globalAlpha=f?.4:1;tree(g,a,q,se);g.globalAlpha=1}]);
+  for(const p of PL)if(vis(p.x,p.y,330))L.push([p.y,()=>{const f=playing&&p.w&&S.y<p.y-60&&S.y>p.y-135&&Math.abs(S.x-p.x)<p.w/2+8;g.globalAlpha=f?.55:1;p.d?PROP[p.d](g,p,t,se):building(g,p,se);g.globalAlpha=1}]);
+  const mv=calm.matches||dlg.open?0:dt;
+  for(const n of NPC){n.x+=n.d*n.s*mv;if(n.x<n.a||n.x>n.b)n.d*=-1;if(vis(n.x,n.y))L.push([n.y,()=>person(g,n.x,n.y,{...n.o,walk:t+n.s,face:n.d<0?'l':'r'})])}
+  for(const n of CARS){const ahead=(S.x-n.x)*n.d;if(!(playing&&Math.abs(S.y-n.y)<26&&ahead>0&&ahead<80))n.x+=n.d*n.s*mv;if(n.x<n.a)n.x=n.b;if(n.x>n.b)n.x=n.a;if(vis(n.x,n.y))L.push([n.y,()=>car(g,n.x,n.y,n.d<0?Math.PI:0,n.c)])}
+  if(playing)L.push([S.y,()=>{
+    if(S.veh>1)car(g,S.x,S.y-6,ang,S.veh===3?'#d9432f':'#4d8fc0',S.veh===3);
+    else{if(S.veh){g.strokeStyle='#22282b';g.lineWidth=3;for(const o of [-13,13]){g.beginPath();g.arc(S.x+o,S.y-4,8,0,7);g.stroke()}g.strokeStyle='#d9432f';g.beginPath();g.moveTo(S.x-13,S.y-4);g.lineTo(S.x,S.y-14);g.lineTo(S.x+13,S.y-4);g.stroke()}
+      person(g,S.x,S.y-(S.veh?6:0),{coat:'#1f3f73',leg:'#1a2a45',tie:1,walk,face})}}]);
+  L.sort((a,b)=>a[0]-b[0]);for(const l of L)l[1]();
+  // 印と名前
+  g.textAlign='center';g.lineJoin='round';
+  for(const p of PL){
+    if(!playing||!vis(p.x,p.y)||p.home&&near!==p)continue;
+    const top=p.y-({crane:176,cedar:246,light:184,cons:104,batt:110,vend:78,stand:88,signal:106}[p.d]||(p.w?(p.flat?96:114):66)),by=top+Math.sin(t*2.5+p.x)*3;
+    const done=p.k?S.notes[p.id]===2:S.sites[p.id];
+    if(!done&&!p.home){
+      if(p.k){po(g,'#fffdf6',p.x,by-17,p.x+16,by,p.x,by+17,p.x-16,by);po(g,'#d9432f',p.x,by-12,p.x+11,by,p.x,by+12,p.x-11,by);if(S.notes[p.id]===1)po(g,'#fffdf6',p.x,by-6,p.x+5,by,p.x,by+6,p.x-5,by)}
+      else{el(g,p.x,by,16,16,'#fffdf6');el(g,p.x,by,12,12,'#14796b');g.fillStyle='#fff';g.font='900 17px sans-serif';g.fillText('?',p.x,by+6)}
+    }
+    if(near===p||done||p.site){g.font='700 14px "Zen Maru Gothic",sans-serif';g.lineWidth=5;g.strokeStyle='#fffdf6';g.fillStyle='#12383a';const ly=p.d==='fisher'?p.y+34:p.y+22;g.strokeText(p.n,p.x,ly);g.fillText(p.n,p.x,ly)}
+  }
+  if(target){g.strokeStyle='#fffdf6';g.lineWidth=3;g.beginPath();g.ellipse(target[0],target[1],13,7,0,0,7);g.stroke()}
+  // 季節の粒
+  if(!calm.matches&&se!==1){g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=['#f7bccb','','#d8763a','#ffffff'][se];for(const [a,b,c] of BITS){const x=((a*W+Math.sin(t*.7+b*9)*30+t*(se===3?6:16))%W),y=((b*H+t*(26+c*28))%H),r=se===3?1.5+c*2:2.5+c*2;g.beginPath();g.ellipse(x,y,r,se===3?r:r*.55,t+a*7,0,7);g.fill()}}
+}
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;Z=Math.max(.85,Math.min(1.35,W/760))}
+addEventListener('resize',size);
+
+/* ============ 操作 ============ */
+const KM={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d'};
+addEventListener('keydown',e=>{if(!playing||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}
+  else if((e.code==='Enter'||e.code==='KeyE'||e.code==='Space')&&near&&!e.repeat&&(e.target===document.body||e.target===$('act')||e.code==='KeyE')){e.preventDefault();open(near)}
+  else if(e.code==='KeyN')notebook();else if(e.code==='KeyM')mapView();else if(e.code==='KeyG')growth()});
+addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
+addEventListener('blur',stop);
+cv.addEventListener('pointerdown',e=>{if(!playing)return;document.activeElement?.blur?.();hold={x:e.clientX,y:e.clientY,t:performance.now()};target=null;goal=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(hold){hold.x=e.clientX;hold.y=e.clientY}});
+cv.addEventListener('pointerup',e=>{if(!hold)return;const quick=performance.now()-hold.t<260;hold=null;if(!quick)return;
+  const w=toWorld(e.clientX,e.clientY);stuck=0;
+  goal=PL.find(p=>Math.abs(w[0]-p.x)<Math.max(34,(p.w||p.cw)/2)&&w[1]>p.y-125&&w[1]<p.y+16)||null;
+  target=goal?[goal.d==='weir'?goal.x-45:goal.x,goal.d==='fisher'?goal.y-30:goal.y+26]:w});
+cv.addEventListener('pointercancel',()=>hold=null);
+$('act').onclick=()=>near&&open(near);
+$('bNote').onclick=()=>{sel=[];notebook()};$('bMap').onclick=mapView;$('bGrow').onclick=growth;
+function begin(){S.on=1;playing=1;$('title').hidden=true;$('hud').hidden=false;hud();save()}
+$('start').onclick=()=>{const f=!S.on;begin();$('start').blur();if(f)show(`<h2>2026年4月</h2><p>あなたは23歳。輸入車ディーラーで働き始めた。手元に10万円。何者でもない。</p><div class="box"><b>1. 観察する</b>　赤いひし形の出来事を調べ、構造を読む。<br><b>2. 結ぶ</b>　ノートで、同じ構造の気づきを2つ結び「型」にする。<br><b>3. 試す</b>　困っている現場で型を使い、仕組みに変える。</div><p>1か月に使えるのは2手。歩くのは自由だ。地面を押すか、矢印キーで移動する。</p>${closeBtn('歩き出す')}`);else if(S.end)ending()};
+$('again').onclick=restart;
+setInterval(()=>{if(playing)save()},4000);
+function boot(d){
+  let r=d&&d.v===1?d:null;
+  if(!r)try{r=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(r&&r.v===1){S={...fresh(),...r};if(blocked(S.x,S.y)){S.x=1700;S.y=1610}}
+  if(S.on){$('start').textContent=S.end?'結果を見る':'続きから';$('again').hidden=false}
+  if(self!==top)$('links').hidden=true;
+  size();requestAnimationFrame(frame);
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
